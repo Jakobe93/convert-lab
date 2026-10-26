@@ -1,0 +1,86 @@
+{
+  "name": "convert-lab",
+  "productName": "Convert Lab",
+  "version": "0.1.0",
+  "description": "Converts images, video, audio, documents, data, archives and fonts on this PC, plus FiveM tools.",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "dist/main/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run typecheck && node scripts/build-electron.mjs && vite build",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.node.json --noEmit",
+    "test": "node scripts/build-electron.mjs && node dist/test/engine.cjs",
+    "render": "node scripts/render.mjs",
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "fast-xml-parser": "^5.11.2",
+    "fontverter": "^2.0.0",
+    "papaparse": "^5.7.0",
+    "smol-toml": "^1.9.1",
+    "subset-font": "^2.9.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tsconfig/svelte": "^5.0.4",
+    "@types/node": "^22.10.0",
+    "@types/papaparse": "^5.5.2",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.0",
+    "pdfjs-dist": "^6.4.299",
+    "svelte": "^5.57.0",
+    "svelte-check": "^4.3.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0"
+  },
+  "build": {
+    "appId": "com.nxt.convertlab",
+    "productName": "Convert Lab",
+    "directories": {
+      "output": "release",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "dist/main/**/*",
+      "dist/preload/**/*",
+      "dist/renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "helpers",
+        "to": "helpers"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "convert-lab-setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Jakobe93",
+        "repo": "convert-lab",
+        "private": true,
+        "releaseType": "release"
+      }
+    ]
+  }
+}

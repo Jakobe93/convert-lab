@@ -1,0 +1,9 @@
+# .NET
+bin/
+obj/
+# Node / app
+node_modules/
+dist/
+# Bundled helpers (built by scripts/bundle-helpers.ps1)
+app/helpers/
+app/release/

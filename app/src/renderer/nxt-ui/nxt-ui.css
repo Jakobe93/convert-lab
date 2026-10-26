@@ -1,0 +1,279 @@
+/* nxt-ui — shared tokens, font and components for nxt- resources.
+
+   Source of truth: Jakobe93/nxt-md, ui/nxt-ui.css. Resources carry a copy; change it
+   here and re-sync, never in a resource repo. Rules: see THEME.md.
+
+   Where the values come from
+   - Tokens: ox_inventory-nxt web/src/styles/nxt.scss (body.nxt-ui), plus the extra
+     surface/line/text tokens nxt-tuning and nxt-env added when they adopted the theme.
+   - Components: each from the highest-priority source that has it (THEME.md, Sources).
+     Top tabs, sub-tabs, Q / E caps, screen title and list rows are nxt-env's; the rest came
+     from nxt-tuning web/src/app.css. No control carries an accent bar on any side.
+
+   How to use
+   - Copy ui/nxt-ui.css and ui/fonts/ into the resource (for Vite: web/src/nxt-ui/) and
+     import the stylesheet once. Font URLs are relative to this file.
+   - Put class="nx-ui" on the root element. Add class="nx-scale" to <html> if the UI is
+     authored against a 1920x1080 canvas in rem (1rem = 16px at 1080p).
+   - No backdrop-filter, no color-mix(), no CDN: safe in FiveM's CEF. */
+
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/rajdhani-400.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/rajdhani-500.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:600;font-display:swap;src:url('./fonts/rajdhani-600.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:700;font-display:swap;src:url('./fonts/rajdhani-700.woff2') format('woff2')}
+
+/* ---- tokens ---------------------------------------------------------------- */
+:root{
+  /* surfaces: near-opaque so the UI reads over a bright world */
+  --nx-base:#12131b;
+  --nx-glass:rgba(18,23,35,.95);      /* panel bodies */
+  --nx-head:rgba(23,29,44,.97);       /* section headers */
+  --nx-surface:rgba(21,26,39,.96);    /* buttons, chips, search, menus */
+  --nx-panel:rgba(15,19,30,.94);      /* inner panes */
+  --nx-plate:rgba(18,19,27,.97);      /* tab plates, hint bar, neutral buttons */
+  --nx-slot-bg:rgba(13,16,26,.96);
+  --nx-slot-line:rgba(140,170,220,.14);
+  /* lines */
+  --nx-line:rgba(140,170,220,.15);
+  --nx-line2:rgba(140,170,220,.14);
+  --nx-line3:rgba(140,170,220,.2);
+  /* colour: cyan = selection / charge, lime = confirm, amber = warning, red = reject */
+  --nx-cyan:#34c9e8;
+  --nx-cyan-t:#8fe3f5;
+  --nx-good:#84cc16;
+  --nx-mint:#34c98a;
+  --nx-amber:#f5a524;
+  --nx-red:#f5556d;
+  --nx-gold:#eab308;
+  /* text */
+  --nx-txt:#dfe6f0;
+  --nx-label:#9aa6ba;
+  --nx-dim:#8a93a6;
+  --nx-faint:#6f7a8f;
+  /* filled states */
+  --nx-act-bg:linear-gradient(180deg,rgba(52,201,232,.26),rgba(52,201,232,.09)),#121a28;
+  --nx-act-line:rgba(52,201,232,.6);
+  --nx-go-bg:linear-gradient(180deg,rgba(132,204,22,.3),rgba(132,204,22,.1)),#151c14;
+  --nx-go-line:rgba(132,204,22,.65);
+  --nx-bad-bg:linear-gradient(180deg,rgba(245,85,109,.3),rgba(245,85,109,.1)),#1e1419;
+  --nx-bad-line:rgba(245,85,109,.6);
+  --nx-font:'Rajdhani','Arial Narrow',Arial,sans-serif;
+  --nx-r:.25rem;                      /* plain rounded corners everywhere */
+}
+
+/* ---- base (opt-in) --------------------------------------------------------- */
+html.nx-scale{font-size:min(calc(100vw / 120),calc(100vh / 67.5))}
+.nx-ui{font-family:var(--nx-font);color:#fff;user-select:none}
+:where(.nx-ui),:where(.nx-ui) *{box-sizing:border-box}
+:where(.nx-ui) :where(h1,h2,h3,p){margin:0}
+:where(.nx-ui) button{font-family:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;text-align:inherit}
+:where(.nx-ui) button:disabled{cursor:default}
+:where(.nx-ui) :focus{outline:none}
+:where(.nx-ui) input{font-family:inherit;user-select:text}
+.nx-ui ::-webkit-scrollbar{width:.375rem;height:.375rem}
+.nx-ui ::-webkit-scrollbar-thumb{background:rgba(52,201,232,.35);border-radius:.1875rem}
+.nx-ui ::-webkit-scrollbar-track{background:rgba(255,255,255,.04)}
+
+/* ---- panels ---------------------------------------------------------------- */
+.nx-panel{display:flex;flex-direction:column;background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:var(--nx-r);overflow:hidden}
+.nx-head{padding:.75rem .875rem;background:var(--nx-head);border-bottom:1px solid var(--nx-line2)}
+.nx-head h2{display:flex;align-items:center;gap:.5625rem;font-weight:700;font-size:1.75rem;line-height:1;letter-spacing:.04em;text-transform:uppercase}
+.nx-head p{margin-top:.25rem;font-weight:700;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:#8a8f98}
+.nx-pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:.875rem;padding:1rem .875rem;overflow-y:auto}
+.nx-pane > .nx-note{margin-top:auto}
+
+/* ---- tabs ------------------------------------------------------------------ */
+.nx-tabs{display:flex;gap:.25rem;padding:.5rem;background:var(--nx-plate);border-bottom:1px solid var(--nx-line2)}
+.nx-tab{flex:1;height:2.375rem;display:flex;align-items:center;justify-content:center;gap:.4375rem;background:var(--nx-plate);border:1px solid var(--nx-line);border-radius:var(--nx-r);color:var(--nx-dim);font-weight:700;font-size:.9375rem;letter-spacing:.08em;text-transform:uppercase;transition:background .12s,border-color .12s,color .12s}
+.nx-tab.ico{flex:0 0 2.5rem}
+.nx-tab:hover{border-color:rgba(52,201,232,.35);color:var(--nx-txt)}
+.nx-tab.on{background:var(--nx-act-bg);border-color:var(--nx-act-line);color:#e6f8fd;box-shadow:0 0 .8125rem rgba(52,201,232,.3)}
+.nx-mode{height:3rem;padding:0 1.3rem;display:flex;align-items:center;justify-content:center;white-space:nowrap;background:var(--nx-plate);border:1px solid var(--nx-line2);border-radius:.3rem;color:var(--nx-txt);font-weight:700;font-size:1.55rem;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 .4rem 1.2rem rgba(0,0,0,.3);transition:background .12s,border-color .12s,color .12s}
+.nx-mode.sm{height:2.2rem;padding:0 1rem;font-size:1.2rem;letter-spacing:.08em;color:var(--nx-dim)}
+.nx-mode:hover{background:var(--nx-surface);border-color:rgba(52,201,232,.45)}
+.nx-mode.sm:hover{color:#fff}
+.nx-mode.on{background:var(--nx-act-bg);color:#e6f8fd;border-color:var(--nx-act-line);box-shadow:0 0 .8rem rgba(52,201,232,.3),0 .4rem 1.2rem rgba(0,0,0,.3)}
+.nx-mode.sm.on{box-shadow:0 .4rem 1.2rem rgba(0,0,0,.3)}
+
+/* ---- screen title ---------------------------------------------------------- */
+/* Two accents, one per resource (THEME.md section 5): .under = short cyan bar below
+   (nxt-env, nxt-appearance, nxt-tuning) · .side = cyan bar at the left (nxt-pause, ox_inventory). */
+.nx-title{position:relative;display:inline-block;font-weight:700;font-size:3rem;line-height:.95;letter-spacing:.05em;text-transform:uppercase;color:#fff;text-shadow:.06rem .06rem .14rem rgba(0,0,0,.8)}
+.nx-title.under{padding-bottom:.55rem}
+.nx-title.under::after{content:'';position:absolute;left:0;bottom:0;width:4.5rem;height:.25rem;background:var(--nx-cyan);box-shadow:0 0 .6rem rgba(52,201,232,.6)}
+.nx-title.side{padding-left:1.1rem}
+.nx-title.side::before{content:'';position:absolute;left:0;top:.1rem;bottom:.1rem;width:.3rem;background:var(--nx-cyan)}
+.nx-title-s{margin-top:.55rem;font-weight:700;font-size:1.4rem;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 .5rem rgba(0,0,0,.9)}
+
+/* ---- list rows -------------------------------------------------------------- */
+/* Selected = dark cyan fill + outline. .edge adds a bar on the right edge: nxt-env only,
+   offer it elsewhere, do not apply it unless Jakobe asks. Hover has no bar. */
+.nx-list{display:flex;flex-direction:column;background:var(--nx-glass);border:1px solid var(--nx-line2)}
+.nx-li{width:100%;height:3.05rem;display:flex;align-items:center;gap:.7rem;padding:0 .65rem 0 .8rem;border-bottom:1px solid rgba(255,255,255,.045);font-weight:600;font-size:1.35rem;letter-spacing:.02em;color:var(--nx-txt)}
+.nx-li .sw{width:.9rem;height:.9rem;flex:none}
+.nx-li .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-li .meta{font-weight:600;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--nx-faint)}
+.nx-li:hover,.nx-li.hov{background:rgba(52,201,232,.1)}
+.nx-li.sel,.nx-li.sel:hover{background:var(--nx-act-bg);color:#e6f8fd;box-shadow:inset 0 0 0 1px rgba(52,201,232,.32)}
+.nx-li.sel .meta{color:var(--nx-cyan-t)}
+.nx-li.sel.edge,.nx-li.sel.edge:hover{box-shadow:inset -.2rem 0 0 var(--nx-cyan),inset 0 0 0 1px rgba(52,201,232,.32)}
+
+/* ---- labels, tags, counters ------------------------------------------------ */
+.nx-sec{display:flex;align-items:center;gap:.5rem;min-height:1.375rem;font-weight:700;font-size:.8125rem;letter-spacing:.16em;text-transform:uppercase;color:var(--nx-label)}
+.nx-sec::before{content:'';flex:none;width:.1875rem;height:.6875rem;background:var(--nx-cyan)}
+.nx-sec small{font-weight:600;font-size:.6875rem;letter-spacing:.14em;color:var(--nx-faint)}
+.nx-sec > .nx-tag{margin-left:.25rem}
+.nx-sec > .end{margin-left:auto}
+.nx-tag{display:inline-flex;align-items:center;height:1.375rem;padding:0 .5rem;border:1px solid;border-radius:.125rem;font-weight:700;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.nx-tag.cy{color:var(--nx-cyan-t);border-color:var(--nx-act-line);background:rgba(52,201,232,.1)}
+.nx-tag.ok{color:#d4f2a0;border-color:rgba(132,204,22,.65);background:rgba(132,204,22,.1)}
+.nx-tag.warn{color:#ffc46b;border-color:rgba(245,165,36,.6);background:rgba(245,165,36,.1)}
+.nx-tag.bad{color:#ff9aa9;border-color:var(--nx-bad-line);background:rgba(245,85,109,.1)}
+.nx-tag.off{color:#b9c0cc;border-color:rgba(185,192,204,.4);background:rgba(185,192,204,.07)}
+.nx-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:1.375rem;height:1.25rem;padding:0 .3125rem;background:var(--nx-act-bg);border:1px solid var(--nx-act-line);border-radius:.125rem;font-weight:700;font-size:.8125rem;letter-spacing:0;color:#e6f8fd;animation:nxBump .35s ease-out}
+
+/* ---- buttons --------------------------------------------------------------- */
+.nx-btn{flex:1;height:2.625rem;display:flex;align-items:center;justify-content:center;gap:.5625rem;background:var(--nx-plate);border:1px solid var(--nx-line);border-radius:var(--nx-r);font-weight:700;font-size:1.0625rem;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-txt);transition:border-color .12s,filter .12s}
+.nx-btn:hover{border-color:var(--nx-act-line)}
+.nx-btn.bad{background:var(--nx-bad-bg);border-color:var(--nx-bad-line);color:#ffe3e7}
+.nx-btn.bad:hover{filter:brightness(1.2)}
+.nx-go{display:flex;align-items:center;justify-content:center;gap:.625rem;height:2.5rem;padding:0 1.125rem;background:var(--nx-go-bg);border:1px solid var(--nx-go-line);border-radius:var(--nx-r);color:#eef8df;font-weight:700;font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;transition:filter .12s,opacity .12s}
+.nx-go:hover:not(:disabled){filter:brightness(1.2)}
+.nx-go:disabled{opacity:.38}
+/* More kinds, sizes and states (added 2026-10-11 at Jakobe's request, from the
+   nxt-banking button sheet; the nxt-md thread reviews them). One meaning per colour:
+   .warn amber = warning, .on cyan = the selected / active one, .ghost = a quiet action. */
+.nx-btn.warn{background:linear-gradient(180deg,rgba(245,165,36,.28),rgba(245,165,36,.09)),#1d1a13;border-color:rgba(245,165,36,.6);color:#fff1d9}
+.nx-btn.warn:hover{filter:brightness(1.2)}
+.nx-btn.on{background:var(--nx-act-bg);border-color:var(--nx-act-line);color:#e6f8fd}
+.nx-btn.ghost{background:transparent;border-color:transparent;color:var(--nx-label)}
+.nx-btn.ghost:hover{color:var(--nx-txt);border-color:var(--nx-line)}
+.nx-btn.sm,.nx-go.sm{flex:none;height:2rem;padding:0 .8rem;gap:.4rem;font-size:.82rem}
+.nx-btn.lg,.nx-go.lg{flex:none;height:3.25rem;padding:0 1.6rem;font-size:1.25rem}
+.nx-btn.ico{flex:none;width:2.625rem;padding:0}
+.nx-btn.ico.sm{width:2rem}
+.nx-btn .nx-hk,.nx-go .nx-hk{margin-right:.15rem}
+.nx-btn:active:not(:disabled),.nx-go:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}
+.nx-btn:disabled{opacity:.38;cursor:default}
+.nx-btn:disabled:hover{border-color:var(--nx-line)}
+/* Working: <button class="nx-btn" disabled aria-busy="true"><i class="nx-spin"></i>Sending</button> */
+.nx-btn[aria-busy="true"],.nx-go[aria-busy="true"]{opacity:1}
+.nx-spin{flex:none;width:1rem;height:1rem;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:#e6f8fd;animation:nxSpin .8s linear infinite}
+/* Joined group: related actions in one block. <span class="nx-btns"><button class="nx-btn">… */
+.nx-btns{display:inline-flex;flex:none}
+.nx-btns > .nx-btn{flex:none;border-radius:0}
+.nx-btns > .nx-btn + .nx-btn{margin-left:-1px}
+.nx-btns > .nx-btn:first-child{border-radius:var(--nx-r) 0 0 var(--nx-r)}
+.nx-btns > .nx-btn:last-child{border-radius:0 var(--nx-r) var(--nx-r) 0}
+.nx-btns > .nx-btn.on{position:relative;z-index:1}
+.nx-x{width:3rem;height:3rem;flex:none;display:flex;align-items:center;justify-content:center;background:var(--nx-plate);border:1px solid var(--nx-line2);border-radius:.3rem;color:var(--nx-txt);box-shadow:0 .4rem 1.2rem rgba(0,0,0,.3);transition:background .12s,border-color .12s,color .12s}
+.nx-x.sm{width:2.25rem;height:2.25rem;margin:0}
+.nx-x:hover,.nx-back:hover{color:var(--nx-red);background:rgba(245,85,109,.14);border-color:var(--nx-bad-line)}
+.nx-back{width:2.5rem;height:2.5rem;flex:none;display:flex;align-items:center;justify-content:center;color:var(--nx-txt);background:var(--nx-plate);border:1px solid var(--nx-line);border-radius:.3rem;transition:background .12s,border-color .12s,color .12s}
+
+/* ---- chips ----------------------------------------------------------------- */
+.nx-chips{display:flex;gap:.25rem}
+.nx-chips.wrap{flex-wrap:wrap}
+.nx-chip{display:inline-flex;align-items:center;gap:.4375rem;height:2rem;padding:0 .75rem;background:rgba(24,30,46,.9);border:1px solid rgba(140,170,220,.18);border-radius:.1875rem;font-weight:700;font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase;color:#c9d2e0;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.nx-chip:hover:not(:disabled){border-color:rgba(52,201,232,.4)}
+.nx-chip.on{background:var(--nx-act-bg);border-color:var(--nx-act-line);color:#e6f8fd}
+.nx-chip:disabled{opacity:.38}
+.nx-dot{flex:none;width:.6875rem;height:.6875rem;border-radius:50%;border:1px solid rgba(255,255,255,.28)}
+
+/* ---- inputs ---------------------------------------------------------------- */
+.nx-search{display:flex;align-items:center;gap:.5rem;height:2.375rem;padding:0 .625rem;background:var(--nx-surface);border:1px solid var(--nx-line);border-radius:var(--nx-r);color:rgba(255,255,255,.45);cursor:text}
+.nx-search.has,.nx-search:focus-within{border-color:var(--nx-act-line)}
+.nx-search input{flex:1;min-width:0;background:none;border:none;outline:none;font-weight:600;font-size:1.0625rem;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.nx-search input::placeholder{color:rgba(255,255,255,.38)}
+.nx-input{width:100%;height:2.125rem;padding:0 .5rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:.1875rem;color:#fff;font-weight:700;font-size:1rem;letter-spacing:.06em;outline:none}
+.nx-input:focus{border-color:var(--nx-act-line)}
+
+/* ---- settings rows, on / off, slider --------------------------------------- */
+.nx-row{display:flex;align-items:center;gap:.75rem;width:100%;min-height:3.375rem;padding:.5rem .875rem;background:var(--nx-surface);border:1px solid var(--nx-line);border-radius:var(--nx-r);transition:border-color .12s}
+.nx-row:hover{border-color:rgba(52,201,232,.35)}
+.nx-row b{display:block;font-weight:700;font-size:1.0625rem;letter-spacing:.06em;text-transform:uppercase}
+.nx-row small{display:block;margin-top:1px;font-weight:600;font-size:.8125rem;letter-spacing:.04em;color:var(--nx-dim)}
+/* On / off: two small buttons, the one in use in the cyan selection (THEME.md, decided
+   2026-10-10). <span class="nx-seg"><button class="on">On</button><button>Off</button></span> */
+.nx-seg{display:inline-flex;flex:none;background:var(--nx-plate);border:1px solid var(--nx-line);border-radius:var(--nx-r);overflow:hidden}
+.nx-row > .nx-seg{margin-left:auto}
+.nx-seg button{height:1.9rem;padding:0 .8rem;font-weight:700;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--nx-dim);transition:color .12s}
+.nx-seg button + button{border-left:1px solid var(--nx-line)}
+.nx-seg button:not(.on):hover{color:var(--nx-txt)}
+.nx-seg button.on{background:var(--nx-act-bg);color:#e6f8fd;box-shadow:inset 0 0 0 1px var(--nx-act-line)}
+/* Retired 2026-10-10: do not use the pill switch in new UI (THEME.md). Kept so resources
+   that still have one do not break when they re-sync; each swaps it to .nx-seg on its
+   next UI change. */
+.nx-switch{position:relative;flex:none;margin-left:auto;width:2.5rem;height:1.25rem;border-radius:.625rem;background:#20232e;border:1px solid #3b4050}
+.nx-switch i{position:absolute;top:.125rem;left:.125rem;width:.875rem;height:.875rem;border-radius:50%;background:#8a93a6;transition:transform .15s,background .15s}
+.nx-switch.on{border-color:var(--nx-go-line)}
+.nx-switch.on i{transform:translateX(1.25rem);background:var(--nx-good)}
+.nx-slider{-webkit-appearance:none;appearance:none;width:100%;height:.375rem;background:linear-gradient(90deg,var(--nx-cyan) var(--pct,0%),rgba(255,255,255,.1) var(--pct,0%));box-shadow:0 1px .125rem rgba(0,0,0,.6);outline:none;cursor:pointer}
+.nx-slider::-webkit-slider-thumb{-webkit-appearance:none;width:.875rem;height:1.5rem;border-radius:.1875rem;background:#dbe6f5;border:1px solid #34405a;box-shadow:inset 0 -.1875rem 0 #9fb0c8,1px .125rem .1875rem rgba(0,0,0,.6)}
+.nx-slider:focus-visible::-webkit-slider-thumb{border-color:var(--nx-cyan)}
+
+/* ---- stats and bars -------------------------------------------------------- */
+.nx-stats{display:grid;grid-template-columns:1fr 1fr;gap:.375rem}
+.nx-stat{padding:.5625rem .75rem .625rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r)}
+.nx-stat > span{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:.75rem;letter-spacing:.14em;color:var(--nx-label);text-transform:uppercase}
+.nx-stat .nx-delta{font-size:.875rem;letter-spacing:.04em}
+.nx-stat b{display:flex;align-items:baseline;gap:.3125rem;margin-top:.3125rem;font-weight:700;font-size:2rem;line-height:.9}
+.nx-stat small{font-weight:600;font-size:.8125rem;letter-spacing:.08em;color:var(--nx-dim);text-transform:uppercase}
+.nx-bar{position:relative;height:.375rem;background:rgba(255,255,255,.08);box-shadow:0 1px .125rem rgba(0,0,0,.6);overflow:hidden}
+.nx-bar.big{height:.5rem;flex:none}
+.nx-bar i{position:absolute;top:0;bottom:0;left:0}
+.nx-bar .base{width:100%;transform-origin:left center;transform:scaleX(var(--v,0));background:rgba(223,230,240,.85);transition:transform .18s ease}
+.nx-bar .pv{z-index:1}
+.nx-bar .pv.up{background:repeating-linear-gradient(135deg,rgba(132,204,22,.95) 0 .1875rem,rgba(132,204,22,.35) .1875rem .375rem)}
+.nx-bar .pv.down{background:repeating-linear-gradient(135deg,rgba(245,85,109,.95) 0 .1875rem,rgba(245,85,109,.3) .1875rem .375rem)}
+.nx-delta{font-style:normal;font-weight:700}
+.nx-delta.up{color:#a8e05a}
+.nx-delta.down{color:#ff8a9b}
+
+/* ---- notes and empty states ------------------------------------------------ */
+.nx-note{display:flex;gap:.4375rem;align-items:flex-start;font-weight:600;font-size:.875rem;line-height:1.25;color:var(--nx-faint)}
+.nx-note .nx-ic{margin-top:.125rem}
+.nx-empty{padding:1.875rem .875rem;text-align:center;font-weight:700;font-size:.875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--nx-faint)}
+
+/* ---- dialog ---------------------------------------------------------------- */
+.nx-veil{position:absolute;inset:0;z-index:50}
+.nx-dlg{position:absolute;left:50%;top:50%;z-index:60;width:25rem;padding:1.125rem 1.25rem 1.25rem;transform:translate(-50%,-50%);background:var(--nx-base);border:1px solid rgba(140,170,220,.16);border-radius:var(--nx-r);box-shadow:0 .875rem 2.25rem rgba(0,0,0,.6);animation:nxFade .14s ease-out both}
+.nx-dlg h2{font-weight:700;font-size:1.625rem;line-height:1;letter-spacing:.06em;text-transform:uppercase}
+.nx-dlg p{margin-top:.5rem;font-weight:600;font-size:.9375rem;line-height:1.25;letter-spacing:.06em;text-transform:uppercase;color:var(--nx-dim)}
+.nx-dlg-b{display:flex;gap:.5rem;margin-top:1rem}
+
+/* ---- key caps -------------------------------------------------------------- */
+.nx-key,.nx-hk{display:inline-flex;align-items:center;justify-content:center;font-family:var(--nx-font);font-weight:700;color:#dbe6f5;background:#1a2030;border:1px solid #34405a;box-shadow:inset 0 -.1875rem 0 #0b0c11,1px .125rem .1875rem rgba(0,0,0,.6)}
+.nx-key{height:2.3rem;min-width:2.3rem;padding:0 .35rem .12rem;border-radius:.35rem;font-size:1.3rem;letter-spacing:.03em}
+.nx-key.sm{height:1.45rem;min-width:1.45rem;border-radius:.3rem;font-size:.9rem}
+.nx-hk{height:1.5rem;min-width:1.5rem;padding:0 .375rem .125rem;border-radius:.25rem;font-size:.8125rem;letter-spacing:.04em;box-shadow:inset 0 -.125rem 0 #0b0c11,1px .125rem .1875rem rgba(0,0,0,.6)}
+.nx-hk + .nx-hk{margin-left:-.1875rem}
+
+/* ---- hint bar -------------------------------------------------------------- */
+.nx-hbar{display:flex;align-items:center;gap:1.25rem;min-height:3rem;padding:0 1.25rem 0 1.125rem;background:var(--nx-plate);border-radius:.3125rem;box-shadow:0 .375rem 1.25rem rgba(0,0,0,.3);font-weight:700;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--nx-txt);white-space:nowrap}
+.nx-ctx{align-self:stretch;display:flex;align-items:center;gap:.5rem;min-width:14.375rem;max-width:22.5rem;padding-right:1.25rem;border-right:1px solid rgba(255,255,255,.08);font-size:.8125rem;letter-spacing:.14em;color:#7d879b;overflow:hidden}
+.nx-ctx b{font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.nx-ctx.is-idle{color:var(--nx-faint)}
+.nx-ctx.is-res{gap:.625rem;animation:nxFade .18s ease-out}
+.nx-hi{display:inline-flex;align-items:center;gap:.4375rem;transition:opacity .12s}
+.nx-hi.dim{opacity:.3}
+.nx-hi small{font-weight:700;font-size:.6875rem;letter-spacing:.14em;color:#7d879b}
+.nx-hm{display:inline-flex;color:#dbe6f5}
+.nx-hsep{align-self:stretch;width:1px;margin:.625rem -.25rem;background:rgba(255,255,255,.08)}
+
+/* ---- helpers --------------------------------------------------------------- */
+.nx-num{font-variant-numeric:tabular-nums}
+.nx-ic{flex:none;width:calc(var(--s,18) * .0625rem);height:calc(var(--s,18) * .0625rem)}
+
+/* ---- motion ---------------------------------------------------------------- */
+@keyframes nxFade{from{opacity:0}}
+@keyframes nxDown{from{opacity:0;transform:translateY(-.75rem)}}
+@keyframes nxRight{from{opacity:0;transform:translateX(1.625rem)}}
+@keyframes nxUp{from{opacity:0;transform:translateY(1rem)}}
+@keyframes nxBump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes nxSpin{to{transform:rotate(360deg)}}
+
+/* Reduce motion: every animated piece falls back to a plain fade. Put .nx-reduce on
+   the root when the player has the switch on. */
+.nx-reduce .nx-cnt,.nx-reduce .nx-dlg{animation:nxFade .16s ease-out both}
+.nx-reduce .nx-spin{animation:nxFade .8s ease-in-out infinite alternate}

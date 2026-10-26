@@ -1,0 +1,107 @@
+# Builds and tests the app on Windows, the platform it ships on, and builds the installer.
+# On a version tag (v*), or when started by hand with a version, it publishes a GitHub Release
+# with the installer, its .blockmap and latest.yml attached (creating the tag if it does not exist).
+# Installed copies read latest.yml there to update themselves (README, Updates).
+name: windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a release with this version tag (e.g. v0.1.0); leave empty to only build'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0  # the release notes are the devlog lines since the last tag
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Bundle helpers (cwhelper, ffmpeg, ImageMagick, pandoc, 7-Zip)
+        shell: pwsh
+        run: ./scripts/bundle-helpers.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build the app
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Engine tests on the bundled tools
+        working-directory: app
+        run: node dist/test/engine.cjs helpers
+
+      - name: PDF tests in Electron
+        working-directory: app
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'selftest'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $env:CONVERTLAB_SELFTEST = $dir
+          npx electron .
+          if ($LASTEXITCODE -ne 0) { throw "self test failed ($LASTEXITCODE)" }
+
+      - name: Build the installer
+        working-directory: app
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: convert-lab-installer-${{ github.sha }}
+          path: |
+            app/release/*.exe
+            app/release/*.blockmap
+            app/release/latest.yml
+          if-no-files-found: error
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+        shell: pwsh
+        run: |
+          $tag = if ('${{ inputs.release }}') { '${{ inputs.release }}' } else { '${{ github.ref_name }}' }
+          $version = (Get-Content app\package.json -Raw | ConvertFrom-Json).version
+          if ($tag -ne "v$version") { throw "The tag $tag is not the app's version (v$version in app/package.json)" }
+
+          $installer = (Get-ChildItem app\release\*.exe).FullName
+          $blockmap = (Get-ChildItem app\release\*.exe.blockmap).FullName
+          $latest = 'app\release\latest.yml'
+          if (-not (Test-Path $latest)) { throw 'electron-builder wrote no latest.yml' }
+
+          # What's new: the devlog: lines of the commits since the last tag.
+          $previous = git describe --tags --abbrev=0 HEAD^ 2>$null
+          $range = if ($previous) { "$previous..HEAD" } else { 'HEAD' }
+          $lines = git log --format=%B $range | Where-Object { $_ -match '^\s*devlog:' } | ForEach-Object { '- ' + ($_ -replace '^\s*devlog:\s*', '') } | Select-Object -Unique
+          $notes = if ($lines) { $lines -join "`n" } else { "Convert Lab $tag" }
+          Set-Content -Path notes.md -Value $notes -Encoding utf8
+
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer $blockmap $latest --clobber
+          } else {
+            gh release create $tag $installer $blockmap $latest --target ${{ github.sha }} --title "Convert Lab $tag" --notes-file notes.md
+          }
+        env:
+          GH_TOKEN: ${{ github.token }}

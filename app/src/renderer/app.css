@@ -1,0 +1,175 @@
+/* Layout of the Convert and FiveM tabs, ported from the approved mockups
+   (docs/mockups/convert.png, docs/mockups/fivem-sound.png). Components come from the nxt-ui kit;
+   this file only places them. */
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f16}
+body{position:relative;width:120rem;height:67.5rem}
+*{box-sizing:border-box}
+
+.top{position:absolute;left:1.25rem;right:1.25rem;top:1rem;height:3rem;display:flex;align-items:center;gap:.25rem}
+.brand{font-weight:700;font-size:1.6rem;letter-spacing:.06em;text-transform:uppercase;margin-right:1.5rem;display:flex;align-items:center;gap:.6rem}
+.brand small{font-size:.8rem;letter-spacing:.14em;color:var(--nx-faint)}
+.top .sp{flex:1}
+.top .nx-btn{flex:none;padding:0 1rem}
+.game{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--nx-label);margin-right:.75rem}
+.game b{color:var(--nx-txt);letter-spacing:.04em;text-transform:none;font-size:.95rem}
+
+.left{position:absolute;left:1.25rem;top:5rem;width:29rem;bottom:4.75rem}
+.mid{position:absolute;left:31.5rem;top:5rem;right:27rem;bottom:4.75rem;display:flex;flex-direction:column;gap:.75rem}
+.right{position:absolute;right:1.25rem;top:5rem;width:24.75rem;bottom:4.75rem}
+.left>.nx-panel,.right>.nx-panel{height:100%}
+.hints{position:absolute;left:1.25rem;bottom:1rem}
+
+.nx-pane{gap:.75rem;padding:.875rem}
+.nx-head h2 small{font-size:.85rem;letter-spacing:.14em;color:var(--nx-faint);font-weight:700}
+
+/* drop area */
+.drop{display:flex;align-items:center;gap:.875rem;padding:.875rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r)}
+.drop svg{width:1.75rem;height:1.75rem;color:var(--nx-dim);flex:none}
+.drop div{flex:1}
+.drop b{display:block;font-weight:700;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase}
+.drop small{display:block;font-weight:600;font-size:.82rem;color:var(--nx-dim);letter-spacing:.03em}
+
+/* queue rows */
+.q .nx-li{height:3.6rem;flex:none;align-items:center;font-size:1.05rem}
+.q .nx-li .name{display:flex;flex-direction:column;gap:.2rem}
+.q .nx-li .name em{font-style:normal;font-weight:600;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--nx-faint)}
+.q .nx-li.sel .name em{color:var(--nx-cyan-t)}
+.q .nx-li .meta{font-size:.85rem;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem}
+.q .nx-bar{width:5.5rem}
+.q .nx-bar .base{background:var(--nx-cyan)}
+.ty{width:2.6rem;height:1.6rem;flex:none;display:grid;place-items:center;border:1px solid var(--nx-line2);border-radius:.2rem;font-weight:700;font-size:.66rem;letter-spacing:.12em;color:var(--nx-label);background:rgba(255,255,255,.03)}
+
+/* info */
+.fh{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+.fh h1{margin:0;font-weight:700;font-size:1.9rem;letter-spacing:.04em;line-height:1}
+.fh p{margin:.35rem 0 0;font-weight:700;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--nx-faint)}
+.kv5{display:grid;grid-template-columns:repeat(5,1fr);gap:.375rem}
+.kv5 .nx-stat b{font-size:1.35rem}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;min-height:0}
+.col{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+.grp{display:flex;flex-direction:column;gap:.4rem}
+.grp > small{font-weight:700;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--nx-faint)}
+.fmt{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}
+.fmt .nx-chip{justify-content:space-between;height:2.4rem;font-size:.85rem}
+.fmt .nx-chip i{font-style:normal;font-size:.68rem;letter-spacing:.08em;color:var(--nx-faint)}
+.fmt .nx-chip.on i{color:var(--nx-cyan-t)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:2.6rem}
+.set > span{font-weight:700;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-txt)}
+.set > span small{display:block;font-size:.72rem;color:var(--nx-faint);letter-spacing:.06em;font-weight:600;text-transform:none}
+.set .nx-chips{gap:.25rem}
+.set .nx-chip{height:1.9rem;padding:0 .6rem;font-size:.75rem}
+.set .nx-input{width:6.5rem;height:1.9rem;font-size:.9rem;text-align:center}
+.sl{display:flex;flex-direction:column;gap:.45rem}
+.sl .lab{display:flex;justify-content:space-between;font-weight:700;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase}
+.sl .lab b{color:var(--nx-cyan-t)}
+.sl .ends{display:flex;justify-content:space-between;font-weight:600;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--nx-faint)}
+.est{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem .75rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);font-weight:700;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--nx-label)}
+.est b{font-size:1.35rem;color:#fff;letter-spacing:.02em}
+.est b small{font-size:.8rem;color:var(--nx-dim);margin-left:.4rem}
+
+/* right panel */
+.fld{display:flex;flex-direction:column;gap:.4rem}
+.fld > span{font-weight:700;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--nx-label)}
+.fld .nx-input{height:2.3rem;font-size:.95rem}
+.fld .pv{font-family:var(--nxh-mono);font-size:.8rem;color:var(--nx-dim)}
+.fld .pv b{color:var(--nx-txt);font-weight:600}
+.seg3{display:flex}
+.seg3 .nx-seg{width:100%}
+.seg3 .nx-seg button{flex:1}
+.lr{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;color:var(--nx-txt)}
+.lr small{color:var(--nx-faint);font-size:.75rem;letter-spacing:.12em}
+.bottom{margin-top:auto;display:flex;flex-direction:column;gap:.5rem}
+.bottom .nx-go{height:3.25rem;font-size:1.3rem}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:.375rem}
+.ops .nx-btn{height:2.2rem;font-size:.85rem}
+
+/* fivem */
+.tools .nx-li{height:3.7rem;flex:none;font-size:1.1rem}
+.tools .nx-li .name{display:flex;flex-direction:column;gap:.2rem}
+.tools .nx-li .name em{font-style:normal;font-weight:600;font-size:.78rem;letter-spacing:.06em;color:var(--nx-faint);text-transform:none}
+.tools .nx-li.sel .name em{color:var(--nx-cyan-t)}
+.tools .nx-li svg{width:1.35rem;height:1.35rem;flex:none;color:var(--nx-dim)}
+.tools .nx-li.sel svg{color:var(--nx-cyan-t)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;padding:0 .6rem .45rem;font-weight:700;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--nx-faint);border-bottom:1px solid var(--nx-line2)}
+.tbl td{padding:0 .6rem;height:2.75rem;font-weight:600;font-size:1rem;letter-spacing:.02em;border-bottom:1px solid rgba(255,255,255,.045);color:var(--nx-txt)}
+.tbl td.dim{color:var(--nx-dim);font-size:.88rem}
+.tbl td.m{font-family:var(--nxh-mono);font-size:.85rem;color:var(--nx-txt)}
+.tbl tr.sel td{background:var(--nx-act-bg);color:#e6f8fd}
+.tbl tr.sel td:first-child{box-shadow:inset 1px 1px 0 rgba(52,201,232,.32),inset 0 -1px 0 rgba(52,201,232,.32)}
+.tbl tr.sel td:last-child{box-shadow:inset -1px 1px 0 rgba(52,201,232,.32),inset 0 -1px 0 rgba(52,201,232,.32)}
+.tbl tr.sel td:not(:first-child):not(:last-child){box-shadow:inset 0 1px 0 rgba(52,201,232,.32),inset 0 -1px 0 rgba(52,201,232,.32)}
+.tbl .nx-input{height:1.9rem;font-size:.95rem;width:100%}
+.tbl .play{width:1.9rem;height:1.9rem;display:grid;place-items:center;border:1px solid var(--nx-line2);border-radius:.2rem;color:var(--nx-dim);background:var(--nx-plate)}
+.tbl .play svg{width:.8rem;height:.8rem}
+.tree{padding:.6rem .75rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);font-family:var(--nxh-mono);font-size:.82rem;line-height:1.65;color:var(--nx-txt)}
+.tree span{color:var(--nx-faint)}
+.code{padding:.6rem .75rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);font-family:var(--nxh-mono);font-size:.78rem;line-height:1.6;color:var(--nx-txt);white-space:pre}
+.code .k{color:var(--nx-cyan-t)}
+.code .s{color:#d4f2a0}
+.code .c{color:var(--nx-faint)}
+
+/* ---- title bar, menus and the update panel: Serverboard's own rules (nxt-serverboard
+   app/src/app.css, approved 2026-10-09), values unchanged. Classes from nxt-ui-tool.css. ---- */
+.root{position:absolute;left:0;right:0;top:2.4rem;bottom:0}
+.tbar{position:absolute;left:0;right:0;top:0;height:2.4rem;display:flex;align-items:center;gap:1.2rem;padding-left:1.1rem;background:#0b0c12;border-bottom:1px solid var(--nxh-line-3);font-size:.9rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--nxh-dim);z-index:20;-webkit-app-region:drag;user-select:none}
+.tbar button{all:unset;cursor:pointer;-webkit-app-region:no-drag}
+.tbar .tm{display:flex;align-items:center;gap:.6rem;color:var(--nxh-txt)}
+.tbar .tm i{width:1.2rem;height:1.2rem;border-radius:.3rem;background:var(--nx-cyan);display:grid;place-items:center;color:#06171c}
+.tbar .tm i svg{width:.8rem;height:.8rem}
+.tbar .mn{height:2.4rem;padding:0 .8rem;display:flex;align-items:center;gap:.45rem}
+.tbar .mn.on,.tbar .mn:hover{background:#151724;color:var(--nxh-txt)}
+.tbar .mn svg{width:.8rem;height:.8rem}
+.tbar .st{margin-left:auto;font-family:var(--nxh-mono);font-size:.78rem;letter-spacing:.04em;text-transform:none;color:var(--nxh-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tbar .st.msg{color:var(--nx-cyan)}
+.tbar .st.bad{color:var(--nx-red)}
+.tbar .wc{display:flex;height:100%}
+.tbar .wc button{width:3.4rem;height:100%;display:grid;place-items:center;color:var(--nxh-dim)}
+.tbar .wc button:hover{background:#151724;color:var(--nxh-txt)}
+.tbar .wc button.x:hover{background:#c42b3c;color:#fff}
+.tbar .wc button svg{width:.85rem;height:.85rem}
+.menu{position:absolute;top:2.4rem;width:24rem;padding:.45rem;z-index:21;background:#12131b;box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.55)}
+.menu .mi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.6rem;height:2.55rem;padding:0 .75rem;border-radius:.3rem;font-size:1.05rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--nxh-txt-2)}
+.menu .mi small{display:block;font-family:var(--nxh-mono);font-size:.75rem;letter-spacing:.02em;text-transform:none;color:var(--nxh-mute);font-weight:600}
+.menu .mi.tall{height:3.2rem}
+.menu .sep{height:1px;background:var(--nxh-line-3);margin:.35rem .3rem}
+button.mi{border:none;background:none;font-family:inherit;width:100%;box-sizing:border-box;cursor:pointer;text-align:left}
+.menu .mi:hover:not(:disabled){background:var(--nx-cyan);color:var(--nxh-cyan-ink)}
+.menu .mi:hover small{color:var(--nxh-cyan-d)}
+.menu .mi:disabled{opacity:.4;cursor:default}
+.menu-catch{position:absolute;inset:2.4rem 0 0 0;z-index:20}
+.mdim{position:absolute;inset:0;background:rgba(6,7,10,.62);z-index:30}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40rem;max-height:calc(100vh - 7rem);z-index:31;box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.55)}
+.tt2{font-size:1.875rem;font-weight:700;letter-spacing:.04em;line-height:1.1}
+.bar2{height:.45rem;border-radius:.25rem;background:var(--nxh-ink-6);overflow:hidden}.bar2 i{display:block;height:100%;background:var(--nx-cyan)}
+.notes{display:flex;flex-direction:column;gap:.3rem}
+.notes div{padding:.5rem .75rem;border-radius:.35rem;background:var(--nxh-ink-3);font-size:1.02rem;font-weight:600;color:var(--nxh-txt-2)}
+.dfoot{display:flex;flex-wrap:wrap;gap:.6rem;padding:1rem 1.5rem;border-top:1px solid var(--nxh-line-3)}.dfoot>*{flex:1}.dfoot .nxh-go{flex:0 0 14rem;margin-left:auto}
+.dlg .lead{font-size:1.15rem;line-height:1.5;color:var(--nxh-txt-2);font-weight:500}
+.fld2{display:flex;flex-direction:column;gap:.55rem}
+.fld2 .nxh-inp{margin-top:0}
+.fld2 small{font-size:.9rem;color:var(--nxh-mute);font-weight:600}
+
+/* ---- built app only: list rows and the output path are buttons ---- */
+:where(.nx-list) button.nx-li{border:0;border-bottom:1px solid rgba(255,255,255,.045);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+:where(.nx-list) button.nx-li:disabled{opacity:.38;cursor:default;background:none}
+button.game{background:none;border:0;cursor:pointer;font-family:inherit;padding:0}
+button.game:hover b{color:#fff}
+.tbl tbody tr{cursor:pointer}
+.tbl button.play{cursor:pointer;padding:0}
+.tbl .badname{border-color:var(--nx-bad-line)}
+.vol{display:flex;align-items:center;gap:.6rem}
+.vol b{font-weight:700;font-size:.9rem;min-width:2rem;text-align:right}
+.nx-input.wide{width:100%;height:2.2rem}
+.res{display:flex;align-items:flex-start;gap:.75rem;padding:.6rem .75rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r)}
+.res .nx-tag{flex:none}
+.res pre{flex:1;margin:0;white-space:pre-wrap;word-break:break-word;max-height:6rem;overflow:auto;font-size:.78rem;color:var(--nx-txt)}
+.res .path{flex:1;font-size:.8rem;color:var(--nx-txt);word-break:break-all;align-self:center}
+.res .nx-bar.grow{flex:1;align-self:center}
+.res .nx-btn{flex:none}
+.res .nx-bar .base{background:var(--nx-cyan)}
+.nx-mode:disabled{opacity:.38;cursor:default}
+.nx-mode:disabled:hover{background:var(--nx-plate);border-color:var(--nx-line2)}
+.cols.locked{opacity:.55;pointer-events:none}
+pre.code{margin:0}
