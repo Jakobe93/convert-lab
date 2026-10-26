@@ -16,6 +16,8 @@ export async function selfTest(tools: Tools, folder: string): Promise<void> {
   const check = (name: string, ok: boolean, why = '') => {
     if (!ok) failed++;
     console.log(`${ok ? '  ok  ' : '  FAIL'} ${name}${ok ? '' : `: ${why}`}`);
+    // An annotation on GitHub Actions, readable from the run's API without the log.
+    if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=self test::${name}: ${why.replace(/\r?\n/g, '%0A')}`);
   };
   const job = (path: string, kind: Kind, ext: string, target: string): JobRequest => ({
     id: target, path, kind, ext, info: {}, target, settings: defaultSettings(),

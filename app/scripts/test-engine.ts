@@ -45,9 +45,15 @@ function ok(name: string): void {
   console.log(`  ok   ${name}`);
 }
 
+/** On GitHub Actions a failure is also an annotation, which the run's API shows without the log. */
+const annotate = (kind: 'error' | 'notice', title: string, text: string) => {
+  if (process.env.GITHUB_ACTIONS) console.log(`::${kind} title=${title.replace(/[:,]/g, ' ')}::${text.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
+};
+
 function bad(name: string, why: string): void {
   failed++;
   console.log(`  FAIL ${name}\n       ${why.split('\n').join('\n       ')}`);
+  annotate('error', name, why);
 }
 
 const output = (folder: string): Output => ({ saveTo: 'folder', folder, nameTemplate: '{name}', exists: 'rename', keepMetadata: false });
@@ -303,6 +309,7 @@ async function main(): Promise<void> {
 
   for (const s of skipped) console.log(`  skip ${s}`);
   console.log(`\n${passed} passed, ${failed} failed, ${skipped.length} skipped`);
+  annotate('notice', 'engine tests', `${passed} passed, ${failed} failed, ${skipped.length} skipped${skipped.length ? `\n${skipped.join('\n')}` : ''}`);
 
   process.exit(failed ? 1 : 0);
 }
