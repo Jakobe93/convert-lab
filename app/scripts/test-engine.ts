@@ -62,7 +62,6 @@ const output = (folder: string): Output => ({ saveTo: 'folder', folder, nameTemp
 function localGap(kind: Kind, target: string, error: string): string | null {
   if (strict) return null;
   if (kind === 'image' && /no encode delegate|delegate library|delegate failed|NoEncodeDelegate|unable to open module/i.test(error)) return `ImageMagick here has no ${target} support`;
-  if (kind === 'doc' && target === 'pdf') return 'PDF output needs the app window';
   if (/Unknown encoder|Encoder not found/i.test(error)) return `ffmpeg here has no encoder for ${target}`;
 
   return null;
@@ -136,6 +135,8 @@ async function convertAll(name: string, path: string, work: string, only?: strin
   for (const group of targetGroups(added.kind)) {
     for (const target of group.targets) {
       if (only && !only.includes(target.id)) continue;
+      // Printing to PDF needs Electron: the self test in the app covers it (src/main/selftest.ts).
+      if (added.kind === 'doc' && target.id === 'pdf') continue;
 
       const label = `${name} → ${target.id}`;
       const job: JobRequest = {
