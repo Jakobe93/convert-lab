@@ -203,8 +203,11 @@ async function testXml(c: Ctx): Promise<void> {
     const a = await job(bank);
     const r = await job(rel);
 
-    if ('out' in a && existsSync(join(folder, 'nxt_test', 'tone.wav')) && 'out' in r) c.ok('xml: .awc and .dat54.rel to XML, with the WAV files');
-    else c.bad('xml: to XML', JSON.stringify([a, r, existsSync(folder) ? readdirSync(folder) : []]));
+    // The bank keeps name hashes, so CodeWalker names each WAV by the hash unless it knows the name.
+    const wavs = existsSync(join(folder, 'nxt_test')) ? readdirSync(join(folder, 'nxt_test')).filter((n) => n.endsWith('.wav')) : [];
+
+    if ('out' in a && wavs.length === 2 && 'out' in r) c.ok('xml: .awc and .dat54.rel to XML, with the WAV files');
+    else c.bad('xml: to XML', JSON.stringify([a, r, wavs]));
 
     if ('out' in a && 'out' in r) {
       const a2 = await job(a.out);

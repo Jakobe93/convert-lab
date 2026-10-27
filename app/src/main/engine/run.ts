@@ -39,7 +39,8 @@ class Tail {
 export class ToolError extends Error {}
 
 /** Runs `command args`, resolves with stdout. Rejects with the last lines of stderr on a non-zero
- * exit, and with "Cancelled" when the signal fires. */
+ * exit (of stdout when stderr is empty: texconv writes its errors there), and with "Cancelled"
+ * when the signal fires. */
 export function run(command: string, args: string[], options: RunOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     if (options.signal?.aborted) {
@@ -73,7 +74,11 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
 
       if (options.signal?.aborted) reject(new ToolError('Cancelled'));
       else if (code === 0) resolve(out);
-      else reject(new ToolError(`${short(command)} failed (exit ${code ?? 'none'}):\n${err.lines(12) || 'no output'}`));
+      else {
+        const said = err.lines(12) || out.trim().split(/\r?\n/).slice(-12).join('\n');
+
+        reject(new ToolError(`${short(command)} failed (exit ${code ?? 'none'}):\n${said || 'no output'}`));
+      }
     });
   });
 }
