@@ -89,7 +89,7 @@ function videoCodec(target: string, s: VideoSettings): { v: string[]; a: string[
 }
 
 /** Runs ffmpeg with progress on stdout. */
-async function ffmpeg(tools: Tools, args: string[], seconds: number, onProgress: Progress, signal?: AbortSignal): Promise<void> {
+export async function ffmpeg(tools: Tools, args: string[], seconds: number, onProgress: Progress, signal?: AbortSignal): Promise<void> {
   await run(tools.ffmpeg, ['-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats', ...args], {
     signal,
     onLine: (line) => {

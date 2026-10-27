@@ -158,6 +158,20 @@ export function defaultTarget(kind: Kind, ext: string): string {
   }
 }
 
+/** The target and its main setting, "MP4 · H.264", "WEBP · 85", "OGG · 160 kbps": History shows it
+ * as it is, the queue rows in lower case. */
+export function targetSummary(kind: Kind, id: string, s: Settings): string {
+  const t = findTarget(kind, id);
+  const base = t ? (t.sub ? `${t.label} · ${t.sub}` : t.label) : id;
+  const lossy = ['mp3', 'ogg', 'opus', 'm4a', 'aac', 'wma'].includes(id) && (kind === 'audio' || kind === 'video');
+
+  if (kind === 'image' && ['jpg', 'webp', 'avif'].includes(id)) return `${base} · ${Math.round(s.image.quality)}`;
+  if (lossy) return `${base} · ${s.audio.bitrate} kbps`;
+  if (kind === 'font' && s.font.subset !== 'all') return `${base} · ${s.font.subset === 'latin' ? 'Latin' : 'custom'}`;
+
+  return base;
+}
+
 /** Lower-case text after the arrow on a queue row: "mp4 · h.264". */
 export function targetLine(target: Target): string {
   return (target.sub ? `${target.label} · ${target.sub}` : target.label).toLowerCase();
@@ -197,6 +211,9 @@ export type DocSettings = { page: 'a4' | 'letter'; dpi: '96' | '150' | '300' };
 export type DataSettings = { pretty: boolean };
 export type ArchiveSettings = { level: 'store' | 'normal' | 'max' };
 export type FontSettings = { subset: 'all' | 'latin' | 'custom'; text: string };
+
+/** How long the History tab keeps an entry. */
+export const KEEP_DAYS = 30;
 
 export type Settings = {
   video: VideoSettings;
@@ -287,5 +304,6 @@ export function formatBytes(bytes: number): string {
     i++;
   }
 
-  return `${v >= 100 ? Math.round(v) : v.toFixed(v >= 10 ? 1 : 2)} ${units[i]}`;
+  // 2.1 MB, not 2.10 MB
+  return `${v >= 100 ? Math.round(v) : Number(v.toFixed(v >= 10 ? 1 : 2))} ${units[i]}`;
 }

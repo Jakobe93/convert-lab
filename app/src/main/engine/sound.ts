@@ -2,11 +2,11 @@
 // (.dat54.rel), the fxmanifest and an optional /testaudio command. The same pipeline as
 // Renewed Audiotool (GPL-3.0, github.com/Renewed-Scripts/Audiotool), with CodeWalker.Core doing
 // the binary files through cwhelper.
-import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkBuild } from '../../shared/sound';
+import { MARKER, claimFolder } from './folders';
 import type { SoundBuild, SoundResult } from '../../shared/types';
 import { run, type Tools } from './run';
 
@@ -15,7 +15,6 @@ import { run, type Tools } from './run';
 const ADPCM_BLOCK = 8192;
 /** Above this a sound needs the streamed AWC layout, which is not built yet. */
 const STREAM_LIMIT = 12 * 1024 * 1024;
-const MARKER = '-- Built by Convert Lab';
 
 function wavHeader(dataBytes: number, rate: number): Buffer {
   const h = Buffer.alloc(44);
@@ -170,22 +169,6 @@ RegisterCommand('testaudio', function(_, args)
     end
 end, false)
 `;
-}
-
-/** The resource folder is replaced on every build, so it must be empty or one this tool made. */
-async function claimFolder(folder: string, remove: boolean): Promise<void> {
-  if (!existsSync(folder)) return;
-
-  const entries = await readdir(folder);
-
-  if (!entries.length) return;
-
-  const fx = join(folder, 'fxmanifest.lua');
-  const ours = existsSync(fx) && (await readFile(fx, 'utf8')).startsWith(MARKER);
-
-  if (!ours) throw new Error(`${folder} already exists and was not made by Convert Lab. Pick another resource name.`);
-
-  if (remove) await rm(folder, { recursive: true, force: true });
 }
 
 export async function buildSound(tools: Tools, b: SoundBuild, onProgress: (f: number, text: string) => void): Promise<SoundResult> {

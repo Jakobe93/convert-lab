@@ -18,6 +18,7 @@ export function toolPaths(): Tools {
       pandoc: join(helpers, 'pandoc', `pandoc${exe}`),
       sevenZip: join(helpers, '7zip', `7z${exe}`),
       cwhelper: join(helpers, 'cwhelper', `cwhelper${exe}`),
+      texconv: existsSync(join(helpers, 'texconv', 'texconv.exe')) ? join(helpers, 'texconv', 'texconv.exe') : '',
     };
   }
 
@@ -28,6 +29,7 @@ export function toolPaths(): Tools {
     pandoc: 'pandoc',
     sevenZip: '7z',
     cwhelper: 'cwhelper',
+    texconv: '',
   };
 }
 

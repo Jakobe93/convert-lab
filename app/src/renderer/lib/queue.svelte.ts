@@ -173,6 +173,7 @@ async function runItems(items: Item[]): Promise<void> {
   const jobs: JobRequest[] = items.map((i) => ({
     id: i.id,
     path: i.path,
+    size: i.size,
     kind: i.kind,
     ext: i.ext,
     info: $state.snapshot(i.info),

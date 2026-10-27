@@ -11,6 +11,9 @@ export type Tools = {
   pandoc: string;
   sevenZip: string;
   cwhelper: string;
+  /** DirectXTex's texconv, for BC7 and fast DDS; '' where it is not bundled (Linux), and
+   * ImageMagick writes DXT1 / DXT5 instead */
+  texconv: string;
 };
 
 export type RunOptions = {

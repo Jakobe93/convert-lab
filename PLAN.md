@@ -18,6 +18,12 @@ self-update path. Not a FiveM resource; nothing runs in game.
 - PDF output: pandoc writes HTML, the app's Chromium prints it. PDF input: pdf.js in a hidden
   window. No LibreOffice (too big to bundle) and no LaTeX.
 - GPL-3.0, as Audiotool and the GPL ffmpeg build.
+- 2026-10-27, Jakobe: "Build ALL of it and push!": the History, Texture dictionary, Inventory
+  icons, Addon vehicle, Game file to XML, NUI media and Font mockups are approved.
+- texconv (DirectXTex, MIT) is bundled for DXT / BC7 encoding; ImageMagick does the reading and
+  resizing. Without texconv (Linux) DXT1 / DXT5 come from ImageMagick and BC7 is refused.
+- An encrypted dlc.rpf is opened with the keys CodeWalker reads from the GTA V folder; the folder
+  is only read, and only asked for when a pack needs it.
 
 ## Built (0.1.0)
 
@@ -31,19 +37,25 @@ self-update path. Not a FiveM resource; nothing runs in game.
   fxmanifest and an optional /testaudio.
 - A history file (`%APPDATA%\Convert Lab\history.jsonl`) is written for the History tab.
 
-## Next (mockups made, waiting for approval)
+## Built (0.2.0)
 
-| Screen | Mockup |
+Each from its approved mockup (docs/mockups/), rendered with test data in docs/screens/.
+
+| Screen | What it does |
 |---|---|
-| History tab | docs/mockups/history.png |
-| FiveM > Texture dictionary (images to .ytd, .ytd to PNG) | docs/mockups/fivem-ytd.png |
-| FiveM > Inventory icons (square PNG / WEBP for ox_inventory) | docs/mockups/fivem-icons.png |
-| FiveM > Addon vehicle (dlc.rpf to a resource) | docs/mockups/fivem-vehicle.png |
-| FiveM > Game file to XML and back (ymap, ytyp, ymt, ycd, ynd, ynv, rel, awc) | docs/mockups/fivem-xml.png |
-| FiveM > NUI media (loading screen video, UI sounds and images sized for CEF) | docs/mockups/fivem-nui.png |
-| FiveM > Font (subsetted WOFF2) | docs/mockups/fivem-font.png |
+| History tab | 30 days of conversions and builds; search, filter, open, copy settings, Convert again |
+| FiveM > Texture dictionary | images to a .ytd (DXT1 / DXT5 / BC7, mipmaps, power of two); a .ytd back to PNGs |
+| FiveM > Inventory icons | square PNG / WEBP named by item key, trimmed and padded |
+| FiveM > Addon vehicle | dlc.rpf or folder to a resource with stream/, data/, audio/ and its data_file lines |
+| FiveM > Game file to XML | CodeWalker XML of ymap, ytyp, ymt, ycd, ynd, ynv, rel, awc, ytd and back |
+| FiveM > NUI media | loading screen WEBM, UI sounds, UI images, each against a size budget |
+| FiveM > Font | subsetted WOFF2 per weight, fonts.css and the licence file |
 
-Texture dictionaries need texconv (DirectXTex, MIT) bundled for DDS / BC encoding.
+Drop and Ctrl V go to whichever FiveM tool is open.
+
+## Next
+
+Nothing is waiting for a mockup.
 
 ## Open
 
@@ -53,3 +65,9 @@ Texture dictionaries need texconv (DirectXTex, MIT) bundled for DDS / BC encodin
   refuses them with a message.
 - `[VERIFY]` ImageMagick portable reads HEIC, JPEG XL and DDS on Windows (CI only tests the common
   formats and SVG).
+- `[VERIFY]` In game: a built .ytd (livery or sprite), a converted addon vehicle (spawns, its
+  textures and handling load, its engine sound plays), and a ymap / ytyp round trip streamed.
+- `[VERIFY]` An NG-encrypted dlc.rpf opened with the keys from a real GTA V folder (CI only tests
+  unencrypted packs it makes itself).
+- `[VERIFY]` The NUI numbers: the 60 MB loading screen total and the per-file budgets are
+  judgement, not FiveM limits; the seamless loop's 0.5 s crossfade on real footage.

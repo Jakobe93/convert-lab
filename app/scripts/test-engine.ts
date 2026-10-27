@@ -21,6 +21,7 @@ import { probe, probeMedia } from '../src/main/engine/probe';
 import { magick, run, type Tools } from '../src/main/engine/run';
 import { buildSound, testLua } from '../src/main/engine/sound';
 import { checkBuild, soundName } from '../src/shared/sound';
+import { testTools } from './test-tools';
 
 const helpers = process.argv[2] ? resolve(process.argv[2]) : null;
 const exe = process.platform === 'win32' ? '.exe' : '';
@@ -32,8 +33,9 @@ const tools: Tools = helpers
       pandoc: join(helpers, 'pandoc', `pandoc${exe}`),
       sevenZip: join(helpers, '7zip', `7z${exe}`),
       cwhelper: join(helpers, 'cwhelper', `cwhelper${exe}`),
+      texconv: join(helpers, 'texconv', 'texconv.exe'),
     }
-  : { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe', magick: ['convert'], pandoc: 'pandoc', sevenZip: '7z', cwhelper: '' };
+  : { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe', magick: ['convert'], pandoc: 'pandoc', sevenZip: '7z', cwhelper: '', texconv: '' };
 const strict = helpers !== null;
 
 let failed = 0;
@@ -304,6 +306,7 @@ async function main(): Promise<void> {
     await convertAll('zip', f.zip!, work);
     await convertAll('font', f.font!, work);
     await testSound(work, f);
+    await testTools({ tools, strict, work, f, ok, bad, skip: (why) => skipped.push(why) });
   } finally {
     await rm(work, { recursive: true, force: true });
   }

@@ -41,6 +41,8 @@ export type Output = {
 export type JobRequest = {
   id: string;
   path: string;
+  /** The source's size, for History */
+  size?: number;
   kind: Kind;
   ext: string;
   info: FileInfo;
@@ -58,12 +60,15 @@ export type JobEvent = {
   /** The file or folder written */
   out?: string;
   outSize?: number;
+  /** Game file to XML: entities or archetypes in it */
+  items?: number;
   error?: string;
 };
 
 export type ToolVersions = { ffmpeg: string; magick: string; pandoc: string; sevenZip: string; cwhelper: string };
 
-export type AppSettings = { outFolder: string };
+/** `gta`: the GTA V folder, only to read the keys of an encrypted dlc.rpf. */
+export type AppSettings = { outFolder: string; gta?: string };
 
 // ---- FiveM: sound resource -----------------------------------------------------------------
 
@@ -90,6 +95,156 @@ export type SoundBuild = {
 
 export type SoundResult = { folder: string; files: string[] };
 
+// ---- FiveM: texture dictionary -------------------------------------------------------------
+
+export type Compression = 'dxt1' | 'dxt5' | 'bc7';
+
+/** An image's size and whether it has see-through pixels (which DXT1 cannot keep). */
+export type ImageInfo = { path: string; width: number; height: number; alpha: boolean };
+
+export type YtdTexture = { path: string; name: string; compression: Compression };
+
+export type YtdBuild = { name: string; folder: string; textures: YtdTexture[]; mipmaps: boolean; pow2: boolean };
+
+export type YtdResult = { file: string; bytes: number };
+
+export type YtdExport = { folder: string; files: string[] };
+
+// ---- FiveM: inventory icons ----------------------------------------------------------------
+
+export type IconBuild = {
+  folder: string;
+  size: 64 | 100 | 128 | 256;
+  format: 'png' | 'webp';
+  trim: boolean;
+  /** Empty space on each side, 0 to 0.25 of the icon */
+  padding: number;
+  background: 'transparent' | 'black' | 'white';
+  icons: { path: string; name: string }[];
+};
+
+export type IconResult = { folder: string; files: string[]; bytes: number };
+
+// ---- FiveM: addon vehicle ------------------------------------------------------------------
+
+export type VehiclePart = {
+  /** Path inside the pack, forward slashes */
+  path: string;
+  name: string;
+  what: string;
+  goes: 'stream/' | 'data/' | 'audio/';
+  status: 'found' | 'missing' | 'not-linked';
+};
+
+export type VehiclePack = {
+  source: string;
+  /** Unpacked copy of the pack (a temp folder), or the dropped folder itself */
+  root: string;
+  parts: VehiclePart[];
+  spawnNames: string[];
+  suggested: string;
+};
+
+export type VehicleBuild = { pack: VehiclePack; resource: string; folder: string; audio: boolean };
+
+export type VehicleResult = { folder: string; files: string[]; dataFiles: string[] };
+
+// ---- FiveM: game file <-> XML --------------------------------------------------------------
+
+export type GameFile = {
+  id: string;
+  path: string;
+  name: string;
+  /** "Map placement", "Archetypes · XML" */
+  type: string;
+  direction: 'to-xml' | 'to-binary' | 'none';
+  /** Why it cannot be converted (unknown type, broken XML) */
+  problem?: string;
+};
+
+export type XmlJob = {
+  file: GameFile;
+  saveTo: 'source' | 'folder';
+  folder: string;
+  exists: 'rename' | 'replace' | 'skip';
+  wav: boolean;
+};
+
+export type XmlResult = { out: string; items?: number } | { skipped: true };
+
+// ---- FiveM: NUI media ----------------------------------------------------------------------
+
+export type NuiPreset = 'video' | 'sound' | 'image';
+
+export type NuiVideo = { size: 1080 | 1440 | 720; mode: 'size' | 'quality'; targetMB: number; audio: boolean; loop: boolean };
+export type NuiSound = { format: 'ogg' | 'mp3'; channels: 'mono' | 'stereo'; bitrate: 64 | 96 | 128 | 160 | 192 };
+export type NuiImage = { format: 'webp' | 'png' | 'jpg'; quality: number; longest: 0 | 512 | 1280 | 1920 };
+
+export type NuiJob = {
+  id: string;
+  path: string;
+  info: FileInfo;
+  preset: NuiPreset;
+  video: NuiVideo;
+  sound: NuiSound;
+  image: NuiImage;
+  folder: string;
+};
+
+// ---- FiveM: font ---------------------------------------------------------------------------
+
+export type FontInfo = {
+  path: string;
+  name: string;
+  family: string;
+  style: string;
+  weight: number;
+  italic: boolean;
+  glyphs: number;
+  size: number;
+};
+
+export type FontSubset = 'latin-basic' | 'latin' | 'all' | 'custom';
+
+export type FontPlan = {
+  fonts: FontInfo[];
+  format: 'woff2' | 'woff' | 'ttf';
+  subset: FontSubset;
+  text: string;
+  nameTemplate: string;
+  licence: boolean;
+  css: boolean;
+  folder: string;
+};
+
+/** Per font: the file it becomes, its glyphs and size after. */
+export type FontOut = { path: string; file: string; glyphs: number; bytes: number };
+
+export type FontResult = { folder: string; fonts: FontOut[]; files: string[]; css: string };
+
+// ---- History -------------------------------------------------------------------------------
+
+export type HistoryEntry = {
+  id: string;
+  when: string;
+  /** The file, or the resource / dictionary a FiveM tool built */
+  name: string;
+  source: string;
+  kind: Kind | 'fivem';
+  /** "MOV", "AUDIO × 5" */
+  from: string;
+  /** "MP4 · H.264", "Sound resource" */
+  to: string;
+  target?: string;
+  settings?: Settings;
+  state: 'done' | 'failed' | 'cancelled' | 'skipped';
+  out?: string;
+  before: number;
+  after?: number;
+  ms: number;
+  error?: string;
+};
+
 /** What a check for updates found. `dev`: not an installed copy, so it cannot update itself.
  * `no-token`: no GitHub token saved yet; `refused`: GitHub no longer accepts the saved one. */
 export type UpdateCheck =
@@ -106,6 +261,10 @@ export function isOpenTarget(value: unknown): value is OpenTarget {
   return value === 'output' || value === 'log' || value === 'logs' || value === 'releases';
 }
 
+export type PickFilter = 'any' | 'audio' | 'image' | 'ytd' | 'font' | 'game' | 'rpf' | 'media';
+
+export type ToolProgress = (progress: number, text: string) => void;
+
 /** The API the preload script exposes on `window.convertlab`. */
 export type ConvertLabApi = {
   version(): Promise<string>;
@@ -114,7 +273,9 @@ export type ConvertLabApi = {
   pickOutFolder(): Promise<AppSettings>;
   /** Paths of files dropped on the window (Electron's webUtils), in the order given */
   pathsOf(files: File[]): string[];
-  pickFiles(filter: 'any' | 'audio'): Promise<string[]>;
+  pickFiles(filter: PickFilter): Promise<string[]>;
+  /** The GTA V folder, for an encrypted dlc.rpf's keys */
+  pickGtaFolder(): Promise<AppSettings>;
   /** Files on the clipboard (copied in Explorer) */
   clipboardFiles(): Promise<string[]>;
   /** Probes paths; folders are walked. Unknown types are left out and counted. */
@@ -124,6 +285,25 @@ export type ConvertLabApi = {
   /** A playable URL for a local file (the app's media:// scheme) */
   mediaUrl(path: string): string;
   buildSound(build: SoundBuild, onProgress: (progress: number, text: string) => void): Promise<SoundResult>;
+  imageInfo(paths: string[]): Promise<ImageInfo[]>;
+  thumbnail(path: string): Promise<string>;
+  buildYtd(build: YtdBuild, onProgress: ToolProgress): Promise<YtdResult>;
+  exportYtd(path: string, folder: string): Promise<YtdExport>;
+  buildIcons(build: IconBuild, onProgress: ToolProgress): Promise<IconResult>;
+  readVehicle(path: string): Promise<VehiclePack>;
+  /** The unpacked file of a part, to open in an editor */
+  vehiclePart(root: string, part: string): Promise<string>;
+  buildVehicle(build: VehicleBuild): Promise<VehicleResult>;
+  describeGameFiles(paths: string[]): Promise<GameFile[]>;
+  convertXml(jobs: (XmlJob & { id: string })[], onEvent: (e: JobEvent) => void): Promise<void>;
+  convertNui(jobs: NuiJob[], onEvent: (e: JobEvent) => void): Promise<void>;
+  fontInfo(paths: string[]): Promise<FontInfo[]>;
+  planFonts(plan: FontPlan): Promise<FontOut[]>;
+  /** The subset of one font as base64 WOFF2, for the preview line */
+  previewFont(font: FontInfo, plan: FontPlan): Promise<string>;
+  buildFonts(plan: FontPlan): Promise<FontResult>;
+  history(): Promise<HistoryEntry[]>;
+  removeHistory(id: string): Promise<void>;
   zipFolder(folder: string): Promise<string>;
   showItem(path: string): Promise<void>;
   openPath(path: string): Promise<void>;

@@ -4,6 +4,7 @@
 #   magick/    ImageMagick portable Q16-HDRI x64
 #   pandoc/    pandoc
 #   7zip/      7z.exe + 7z.dll, copied from the 7-Zip install on the machine (GitHub's Windows runners have it)
+#   texconv/   Microsoft's texconv (DirectXTex), for BC7 and DXT textures in a .ytd
 # Each tool keeps its licence file beside it. Run from the repo root on Windows, with the .NET 8 SDK,
 # the GitHub CLI (gh, signed in or GH_TOKEN set) and 7-Zip installed.
 $ErrorActionPreference = 'Stop'
@@ -68,6 +69,14 @@ Copy-Item -Recurse (Inner (Join-Path $tmp 'pandoc')) (Join-Path $helpers 'pandoc
 # ---- 7-Zip ----------------------------------------------------------------------------------
 New-Item -ItemType Directory -Path (Join-Path $helpers '7zip') | Out-Null
 Copy-Item 'C:\Program Files\7-Zip\7z.exe', 'C:\Program Files\7-Zip\7z.dll', 'C:\Program Files\7-Zip\License.txt' (Join-Path $helpers '7zip')
+
+# ---- texconv --------------------------------------------------------------------------------
+$tc = Join-Path $helpers 'texconv'
+New-Item -ItemType Directory -Path $tc | Out-Null
+gh release download -R microsoft/DirectXTex -p 'texconv.exe' -D $tc
+if (-not (Test-Path (Join-Path $tc 'texconv.exe'))) { throw 'No texconv.exe in the latest DirectXTex release' }
+gh api -H 'Accept: application/vnd.github.raw' repos/microsoft/DirectXTex/contents/LICENSE | Set-Content -Encoding utf8 (Join-Path $tc 'LICENSE.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the DirectXTex licence' }
 
 Remove-Item -Recurse -Force $tmp
 Get-ChildItem $helpers | ForEach-Object { Write-Host ("{0,-10} {1,8:N1} MB" -f $_.Name, ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) }

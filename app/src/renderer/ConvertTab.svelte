@@ -12,6 +12,7 @@
     settingsKey,
     targetGroups,
     targetLine,
+    targetSummary,
   } from '../shared/formats';
   import { AUDIO_TARGETS, estimate } from '../shared/estimate';
   import { api } from './lib/api';
@@ -76,14 +77,7 @@
 
   /** "mp4 · h.264", "webp · 85", "ogg · 160 kbps": the target and its main setting. */
   function line(i: Item): string {
-    const t = findTarget(i.kind, i.target);
-    const base = t ? targetLine(t) : i.target;
-    const lossy = AUDIO_TARGETS.has(i.target) && !['wav', 'flac', 'aiff'].includes(i.target);
-
-    if (i.kind === 'image' && ['jpg', 'webp', 'avif'].includes(i.target)) return `${base} · ${Math.round(i.settings.image.quality)}`;
-    if (lossy) return `${base} · ${i.settings.audio.bitrate} kbps`;
-
-    return base;
+    return targetSummary(i.kind, i.target, i.settings).toLowerCase();
   }
 
   function meta(i: Item): string {

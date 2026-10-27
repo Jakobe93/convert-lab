@@ -3,28 +3,39 @@
   import type { ToolVersions } from '../shared/types';
   import ConvertTab from './ConvertTab.svelte';
   import FivemTab from './FivemTab.svelte';
+  import HistoryTab from './HistoryTab.svelte';
   import TitleBar from './TitleBar.svelte';
   import TokenPanel from './TokenPanel.svelte';
   import UpdatePanel from './UpdatePanel.svelte';
   import { api, isMock } from './lib/api';
-  import { DEMO_CONVERT, DEMO_SOUNDS } from './lib/mock';
-  import { addPaths, queue, setTarget, setSetting } from './lib/queue.svelte';
+  import { addFonts } from './lib/font.svelte';
+  import { loadHistory } from './lib/history.svelte';
+  import { addIcons } from './lib/icons.svelte';
+  import { isTyping } from './lib/keys';
+  import { demo } from './lib/mock-demo';
+  import { addMedia } from './lib/nui.svelte';
+  import { addPaths, queue } from './lib/queue.svelte';
   import { checkForUpdate, errorText, flash, shell } from './lib/shell.svelte';
-  import { addSounds, sound } from './lib/sound.svelte';
+  import { addSounds } from './lib/sound.svelte';
+  import { ui, type Tab, type ToolId } from './lib/ui.svelte';
+  import { addPack } from './lib/vehicle.svelte';
+  import { addGameFiles } from './lib/xml.svelte';
+  import { addTextures } from './lib/ytd.svelte';
 
-  type Tab = 'convert' | 'fivem';
+  const TABS: Tab[] = ['convert', 'fivem', 'history'];
 
-  const TABS: Tab[] = ['convert', 'fivem'];
+  /** Where files dropped or pasted on each FiveM tool go. */
+  const ADD: Record<ToolId, (paths: string[]) => Promise<void>> = {
+    sound: addSounds, ytd: addTextures, icons: addIcons, vehicle: addPack, xml: addGameFiles, nui: addMedia, font: addFonts,
+  };
 
-  let tab = $state<Tab>('convert');
-  let outFolder = $state('');
   let tools = $state<ToolVersions | null>(null);
 
   const status = $derived.by(() => {
     const v = `v${shell.version}`;
 
     if (!tools) return v;
-    if (tab === 'fivem') return `${v} · CodeWalker.Core · all local, nothing uploaded`;
+    if (ui.tab === 'fivem') return `${v} · CodeWalker.Core · all local, nothing uploaded`;
 
     return [v, tools.ffmpeg && `ffmpeg ${tools.ffmpeg}`, tools.magick && `ImageMagick ${tools.magick}`, 'all local, nothing uploaded'].filter(Boolean).join(' · ');
   });
@@ -32,12 +43,20 @@
   async function changeFolder(): Promise<void> {
     const s = await api.pickOutFolder();
 
-    outFolder = s.outFolder;
+    ui.outFolder = s.outFolder;
     queue.output.folder = s.outFolder;
   }
 
   function addTo(paths: string[]): Promise<void> {
-    return tab === 'fivem' ? addSounds(paths) : addPaths(paths);
+    if (ui.tab === 'fivem') return ADD[ui.tool](paths);
+    if (ui.tab === 'history') ui.tab = 'convert';
+
+    return addPaths(paths);
+  }
+
+  function openTab(t: Tab): void {
+    ui.tab = t;
+    if (t === 'history') void loadHistory();
   }
 
   function ondragover(e: DragEvent): void {
@@ -67,56 +86,16 @@
   function onkey(e: KeyboardEvent): void {
     if (shell.update || shell.token) return;
 
-    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-
-    if (typing) return;
+    if (isTyping(e)) return;
 
     if ((e.key === 'q' || e.key === 'e') && !e.ctrlKey && !e.altKey) {
-      const at = TABS.indexOf(tab);
+      const at = TABS.indexOf(ui.tab);
 
-      tab = TABS[(at + (e.key === 'e' ? 1 : TABS.length - 1)) % TABS.length] ?? 'convert';
+      openTab(TABS[(at + (e.key === 'e' ? 1 : TABS.length - 1)) % TABS.length] ?? 'convert');
     } else if (e.ctrlKey && (e.key === 'v' || e.key === 'V')) {
       e.preventDefault();
       void paste();
     }
-  }
-
-  /** The render script's states (?demo=convert / ?demo=fivem), with the mock backend only. */
-  async function demo(which: string): Promise<void> {
-    if (which === 'fivem') {
-      tab = 'fivem';
-      await addSounds(DEMO_SOUNDS);
-      sound.selected = sound.sounds[1]?.id ?? '';
-      const keypad = sound.sounds[1];
-      const loud = sound.sounds[4];
-
-      if (keypad) {
-        keypad.name = 'keypad_press';
-        keypad.volume = 140;
-      }
-      if (loud) loud.volume = 250;
-      return;
-    }
-
-    await addPaths(DEMO_CONVERT);
-
-    const [mov, mkv, heic, psd, flac, docx] = queue.items;
-
-    if (!mov || !mkv || !heic || !psd || !flac || !docx) return;
-
-    setSetting(mov, 'video', { size: '1080', fps: '30' });
-    queue.selected = mov.id;
-    queue.applyTo = 'file';
-    setTarget(heic, 'png');
-    setTarget(psd, 'webp');
-    setSetting(psd, 'image', { quality: 85 });
-    setTarget(flac, 'ogg');
-    setSetting(flac, 'audio', { bitrate: '160' });
-    queue.applyTo = 'kind';
-    Object.assign(heic, { state: 'done', progress: 1, out: 'D:\\Converted\\burger_wrap.png', outSize: 5.2 * 1024 * 1024 });
-    Object.assign(psd, { state: 'running', progress: 0.62 });
-    Object.assign(flac, { state: 'waiting' });
-    Object.assign(docx, { state: 'failed', error: 'pandoc failed (exit 64): could not read the file' });
   }
 
   onMount(() => {
@@ -128,7 +107,8 @@
 
       const s = await api.getSettings();
 
-      outFolder = s.outFolder;
+      ui.outFolder = s.outFolder;
+      ui.gta = s.gta ?? '';
       queue.output.folder = s.outFolder;
       tools = await api.tools();
 
@@ -149,19 +129,21 @@
   <div class="top">
     <span class="brand">Convert Lab <small>convert-lab</small></span>
     <kbd class="nx-key sm">Q</kbd>
-    <button class="nx-mode sm" class:on={tab === 'convert'} onclick={() => (tab = 'convert')}>Convert</button>
-    <button class="nx-mode sm" class:on={tab === 'fivem'} onclick={() => (tab = 'fivem')}>FiveM</button>
-    <button class="nx-mode sm" disabled title="Not built yet">History</button>
+    <button class="nx-mode sm" class:on={ui.tab === 'convert'} onclick={() => openTab('convert')}>Convert</button>
+    <button class="nx-mode sm" class:on={ui.tab === 'fivem'} onclick={() => openTab('fivem')}>FiveM</button>
+    <button class="nx-mode sm" class:on={ui.tab === 'history'} onclick={() => openTab('history')}>History</button>
     <kbd class="nx-key sm">E</kbd>
     <span class="sp"></span>
-    <button class="game" onclick={changeFolder} title="Change the output folder">Output <b>{outFolder}</b></button>
+    <button class="game" onclick={changeFolder} title="Change the output folder">Output <b>{ui.outFolder}</b></button>
     <button class="nx-btn" onclick={() => api.open('output')}>Open folder</button>
   </div>
 
-  {#if tab === 'convert'}
+  {#if ui.tab === 'convert'}
     <ConvertTab />
+  {:else if ui.tab === 'fivem'}
+    <FivemTab />
   {:else}
-    <FivemTab folder={outFolder} />
+    <HistoryTab />
   {/if}
 </div>
 

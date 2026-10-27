@@ -9,7 +9,8 @@ import { zipFolder } from './engine/archive';
 import { expand, probe } from './engine/probe';
 import { run } from './engine/run';
 import { buildSound } from './engine/sound';
-import { cancelAll, cancelJob, runJobs } from './jobs';
+import { cancelAll, cancelJob, history, runJobs } from './jobs';
+import { registerToolIpc } from './tools-ipc';
 import { log, logDir, logPath, logTail, startLog } from './log';
 import { pdfHooks, setPageUrl } from './pdf';
 import { selfTest } from './selftest';
@@ -37,9 +38,9 @@ async function loadSettings(): Promise<void> {
   try {
     const value: unknown = JSON.parse(await readFile(settingsPath, 'utf8'));
 
-    if (typeof value === 'object' && value !== null && 'outFolder' in value && typeof value.outFolder === 'string' && value.outFolder) {
-      settings = { outFolder: value.outFolder };
-    }
+    if (typeof value !== 'object' || value === null) return;
+    if ('outFolder' in value && typeof value.outFolder === 'string' && value.outFolder) settings.outFolder = value.outFolder;
+    if ('gta' in value && typeof value.gta === 'string' && value.gta) settings.gta = value.gta;
   } catch {
     // first run: the default output folder
   }
@@ -82,6 +83,18 @@ async function clipboardFiles(): Promise<string[]> {
 
   return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 }
+
+/** The file pickers each tool's Add files button opens. */
+const PICK = {
+  any: { title: 'Add files', name: '', extensions: [] as string[] },
+  audio: { title: 'Add audio files', name: 'Audio and video', extensions: [...KIND_EXTS.audio, ...KIND_EXTS.video] },
+  image: { title: 'Add images', name: 'Images', extensions: KIND_EXTS.image },
+  ytd: { title: 'Open a texture dictionary', name: 'Texture dictionary', extensions: ['ytd'] },
+  font: { title: 'Add fonts', name: 'Fonts', extensions: ['ttf', 'otf', 'woff', 'woff2'] },
+  game: { title: 'Add game files or their XML', name: 'Game files', extensions: ['ymap', 'ytyp', 'ymt', 'ymf', 'ycd', 'ynd', 'ynv', 'ybn', 'ytd', 'ydr', 'ydd', 'yft', 'ypt', 'yld', 'yed', 'ywr', 'yvr', 'awc', 'rel', 'cut', 'xml'] },
+  rpf: { title: 'Open a dlc.rpf', name: 'RPF archive', extensions: ['rpf'] },
+  media: { title: 'Add media', name: 'Video, sound and images', extensions: [...KIND_EXTS.video, ...KIND_EXTS.audio, ...KIND_EXTS.image] },
+};
 
 function isJobs(value: unknown): value is JobRequest[] {
   if (!Array.isArray(value)) return false;
@@ -144,12 +157,25 @@ function registerIpc(window: BrowserWindow): void {
 
     return settings;
   });
+  handle('settings:gta', async () => {
+    const result = await dialog.showOpenDialog(window, { title: 'Choose your GTA V folder (its keys open encrypted RPFs)', properties: ['openDirectory'] });
+    const folder = result.filePaths[0];
+
+    if (result.canceled || !folder) return settings;
+    if (!existsSync(join(folder, 'GTA5.exe')) && !existsSync(join(folder, 'GTA5_Enhanced.exe'))) throw new Error('That folder has no GTA5.exe in it');
+
+    settings.gta = folder;
+    await saveSettings();
+
+    return settings;
+  });
   handle('files:pick', async (filter) => {
-    const audio = [...KIND_EXTS.audio, ...KIND_EXTS.video];
+    const kind = typeof filter === 'string' && filter in PICK ? (filter as keyof typeof PICK) : 'any';
+    const pick = PICK[kind];
     const result = await dialog.showOpenDialog(window, {
-      title: filter === 'audio' ? 'Add audio files' : 'Add files',
-      properties: ['openFile', 'multiSelections'],
-      filters: filter === 'audio' ? [{ name: 'Audio and video', extensions: audio }] : [],
+      title: pick.title,
+      properties: kind === 'rpf' || kind === 'ytd' ? ['openFile'] : ['openFile', 'multiSelections'],
+      filters: pick.extensions.length ? [{ name: pick.name, extensions: pick.extensions }] : [],
     });
 
     return result.canceled ? [] : result.filePaths;
@@ -172,10 +198,18 @@ function registerIpc(window: BrowserWindow): void {
   handle('convert:cancel', (id) => {
     if (typeof id === 'string') cancelJob(id);
   });
-  handle('sound:build', (build) => {
+  handle('sound:build', async (build) => {
     if (!isSoundBuild(build)) throw new Error('bad sound build');
 
-    return buildSound(tools, build, (progress, text) => window.webContents.send('sound:progress', { progress, text }));
+    const started = Date.now();
+    const result = await buildSound(tools, build, (progress, text) => window.webContents.send('sound:progress', { progress, text }));
+
+    void history.add({
+      name: build.resource, source: build.sounds[0]?.path ?? '', kind: 'fivem', from: `AUDIO × ${build.sounds.length}`, to: 'Sound resource',
+      state: 'done', out: result.folder, before: 0, ms: Date.now() - started,
+    });
+
+    return result;
   });
   handle('zip:folder', (folder) => {
     if (typeof folder !== 'string') throw new Error('bad folder');
@@ -214,6 +248,7 @@ function registerIpc(window: BrowserWindow): void {
     return setToken(token);
   });
   handle('update:install', () => installUpdate((fraction) => window.webContents.send('update:progress', fraction), cancelAll));
+  registerToolIpc(window, tools, handle, () => settings.gta ?? null);
 }
 
 async function createWindow(): Promise<void> {

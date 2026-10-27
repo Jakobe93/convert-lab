@@ -173,3 +173,60 @@ button.game:hover b{color:#fff}
 .nx-mode:disabled:hover{background:var(--nx-plate);border-color:var(--nx-line2)}
 .cols.locked{opacity:.55;pointer-events:none}
 pre.code{margin:0}
+
+/* ---- History and the FiveM tools (docs/mockups/history.png, fivem-*.png, approved 2026-10-27) ---- */
+.hist{position:absolute;left:1.25rem;top:5rem;right:27rem;bottom:4.75rem}
+.hist>.nx-panel{height:100%}
+.hbar2{display:flex;align-items:center;gap:.75rem}
+.hbar2 .nx-search{flex:0 0 22rem}
+.hbar2 .nx-chips{gap:.25rem}
+.tbl td .nx-tag{width:auto;max-width:max-content;display:inline-flex;padding:0 .5rem;gap:0;font-size:.68rem;line-height:1;border-radius:.125rem}
+.tbl td .nx-tag.warn{color:#ffc46b;background:rgba(245,165,36,.1)}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl td .to{color:var(--nx-faint);margin:0 .35rem}
+.tbl tr.sel td.dim{color:var(--nx-cyan-t)}
+.tbl .nx-chips{gap:.2rem}
+.tbl .nx-chip{height:1.7rem;padding:0 .5rem;font-size:.7rem}
+.kvl{display:flex;flex-direction:column;gap:.35rem}
+.kvl div{display:flex;justify-content:space-between;gap:1rem;font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;color:var(--nx-txt)}
+.kvl div small{font-size:.8rem;letter-spacing:.08em;color:var(--nx-dim);text-align:right}
+.path{padding:.5rem .65rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);font-family:var(--nxh-mono);font-size:.8rem;color:var(--nx-txt);word-break:break-all}
+.ops2{display:grid;grid-template-columns:1fr 1fr;gap:.375rem}
+.ops2 .nx-btn{height:2.2rem;font-size:.85rem}
+.big2 .nx-stat b{font-size:1.35rem}
+.row2{display:flex;gap:.5rem;align-items:center}
+.row2 .nx-btn{flex:none}
+.row2 .grow{flex:1}
+
+/* icon grid */
+.igrid{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem}
+.ic{display:flex;flex-direction:column;gap:.4rem;padding:.5rem;background:var(--nx-slot-bg);border:1px solid var(--nx-slot-line);border-radius:var(--nx-r)}
+.ic.sel{background:var(--nx-act-bg);border-color:var(--nx-act-line)}
+.ic .art{aspect-ratio:1;display:grid;place-items:center;background:rgba(255,255,255,.03);border-radius:.2rem}
+.ic .art svg{width:58%;height:58%;color:#9aa4b6}
+.ic b{font-family:var(--nxh-mono);font-size:.78rem;font-weight:600;color:var(--nx-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic small{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-faint);font-weight:700}
+.ic.sel small{color:var(--nx-cyan-t)}
+
+/* nui presets */
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.pre{display:flex;flex-direction:column;gap:.3rem;padding:.7rem .8rem;background:rgba(24,30,46,.9);border:1px solid rgba(140,170,220,.18);border-radius:var(--nx-r)}
+.pre.on{background:var(--nx-act-bg);border-color:var(--nx-act-line)}
+.pre b{font-weight:700;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:var(--nx-txt)}
+.pre small{font-weight:600;font-size:.8rem;color:var(--nx-dim);letter-spacing:.03em}
+.pre.on small{color:var(--nx-cyan-t)}
+.budget{display:flex;flex-direction:column;gap:.35rem}
+.budget .lab{display:flex;justify-content:space-between;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-txt)}
+.budget .lab small{color:var(--nx-dim);font-size:.78rem}
+.budget .nx-bar .base{background:var(--nx-cyan)}
+
+/* font preview */
+.sample{padding:1rem 1.1rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);display:flex;flex-direction:column;gap:.55rem}
+.sample .l1{font-weight:700;font-size:2.6rem;letter-spacing:.03em;line-height:1;color:#fff}
+.sample .l2{font-weight:500;font-size:1.25rem;letter-spacing:.02em;color:var(--nx-txt)}
+.sample .l3{font-weight:600;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--nx-faint)}
+.cmp{display:grid;grid-template-columns:repeat(4,1fr);gap:.375rem}
+.cmp .nx-stat b{font-size:1.35rem}
+.ic .art img{width:100%;height:100%;object-fit:contain}
+.ic{cursor:pointer}
+.ic .icn{height:1.2rem;font-size:.78rem;padding:0 .3rem;margin:-.1rem 0 -.1rem -.3rem;width:calc(100% + .3rem)}

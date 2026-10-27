@@ -38,6 +38,13 @@ const shots = [
   ['convert-image.png', '?demo=convert', ['shop_banner.psd']],
   ['convert-empty.png', '', []],
   ['fivem-sound.png', '?demo=fivem', []],
+  ['fivem-ytd.png', '?demo=ytd', []],
+  ['fivem-icons.png', '?demo=icons', []],
+  ['fivem-vehicle.png', '?demo=vehicle', []],
+  ['fivem-xml.png', '?demo=xml', []],
+  ['fivem-nui.png', '?demo=nui', []],
+  ['fivem-font.png', '?demo=font', []],
+  ['history.png', '?demo=history', []],
   ['menu-tools.png', '?demo=convert', ['Tools']],
   ['menu-help.png', '?demo=convert', ['Help']],
 ];

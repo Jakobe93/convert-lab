@@ -1,11 +1,12 @@
 # convert-lab
 
 Desktop tool that converts files on your own PC: images, video, audio, documents, PDFs, data
-files, archives, fonts and subtitles, plus FiveM tools (a sound resource builder today). Nothing is
+files, archives, fonts and subtitles, plus FiveM tools (sound resources, texture dictionaries,
+inventory icons, addon vehicles, game files to XML and back, NUI media and web fonts). Nothing is
 uploaded anywhere: every conversion runs on tools bundled inside the app. It is an external app
 only; nothing in this repo runs in game.
 
-**Version 0.1.0**: the Convert tab (every kind below) and FiveM > Sound resource. See
+**Version 0.2.0**: the Convert tab (every kind below), the History tab and seven FiveM tools. See
 [PLAN.md](PLAN.md) for the design and what comes next, [docs/mockups/](docs/mockups/) for the
 concept screens and [docs/screens/](docs/screens/) for the built app (rendered with test data).
 
@@ -33,6 +34,15 @@ file picks its target; **Apply these settings to: All videos** (or images, audio
 every file of that kind at once. A failed file keeps its error on the row; Copy puts it on the
 clipboard. Files are written as `~name.ext` and renamed when finished, so a failed or cancelled
 one never leaves half a file under the real name, and the source is never overwritten.
+
+## History
+
+![History](docs/screens/history.png)
+
+Every conversion and FiveM build is listed for 30 days (`%APPDATA%\Convert Lab\history.jsonl`):
+search by file name, filter by kind or Failed, open the file or its folder, copy the settings, or
+**Convert again** (Ctrl R), which puts the file back in the Convert queue with the same target and
+settings. FiveM builds are listed but are rebuilt from their own tool.
 
 ## FiveM > Sound resource
 
@@ -65,12 +75,86 @@ the tool did not make is never touched.
 **Not tested in game yet.** CI builds a bank, reads it back with CodeWalker and checks every sound
 and the soundset are in it; hearing it in game is the remaining check.
 
+## FiveM > Texture dictionary
+
+![Texture dictionary](docs/screens/fivem-ytd.png)
+
+Images (any type ImageMagick reads) to one `.ytd` in `stream/`. Each texture is DXT1, DXT5 or BC7:
+**Auto** picks DXT1 for images with no see-through pixels and DXT5 for the rest; BC7 is sharper
+and bigger. Mipmaps and resizing to a power of two are on by default. Texture names are lower
+case, digits and `_`: they are what the game and scripts look up. **Open .ytd** (or dropping a
+`.ytd`) saves every texture in it as PNG. Encoding is texconv (DirectXTex), packing is CodeWalker.
+`[VERIFY]` in game: a built `.ytd` used by a livery or a script's sprite.
+
+## FiveM > Inventory icons
+
+![Inventory icons](docs/screens/fivem-icons.png)
+
+Item images to square 64, 100, 128 or 256 px PNG or WEBP for `ox_inventory/web/images`: trims
+see-through edges, adds padding, keeps or fills the background. Each icon is saved as its item
+key, taken from the file name (as it is, or in lower_snake); click one to change it.
+
+## FiveM > Addon vehicle
+
+![Addon vehicle](docs/screens/fivem-vehicle.png)
+
+An addon car's `dlc.rpf` (or its unpacked folder) to a resource:
+
+```
+nxt-sultan/
+  fxmanifest.lua     files and the data_file lines for each meta found
+  stream/            yft, ytd, ydr, ybn...
+  data/              vehicles, handling, carcols, carvariations, vehiclelayouts .meta
+  audio/             the engine sound's .rel and .awc, when the pack has its own
+```
+
+Spawn names come from `vehicles.meta`. A meta the pack does not have is listed as None in pack
+and left out. Double-click a meta to open it in your editor. Most dlc.rpf files are not encrypted;
+one that is needs the GTA V folder, only to read the game's keys (nothing in it is changed).
+`[VERIFY]` in game: the car spawns and its engine sound plays (that one depends on the car's
+audioNameHash matching its sound data, so it is flagged Not linked when it does not).
+
+## FiveM > Game file ↔ XML
+
+![Game file to XML](docs/screens/fivem-xml.png)
+
+CodeWalker's XML of ymap, ytyp, ymt, ycd, ynd, ynv, rel, awc, ytd and the other formats CodeWalker
+exports, and the same XML back to the game file. The direction comes from the file: `name.ymap`
+becomes `name.ymap.xml`, and `name.ymap.xml` becomes `name.ymap`. An `.awc` can write its WAV
+files beside the XML and a `.ytd` its DDS files; going back reads that folder. XML that does not
+parse is flagged before converting, with the line it stopped at.
+
+## FiveM > NUI media
+
+![NUI media](docs/screens/fivem-nui.png)
+
+Media for a resource's web UI or loading screen, sized for the game's browser (CEF):
+
+| Preset | Makes |
+|---|---|
+| Loading screen video | WEBM (VP9) at 1080p, 1440p or 720p, to a target size (two-pass) or a quality; audio off by default; a seamless loop (the end crossfades into the start, so it is half a second shorter) |
+| UI sound / Loading screen music | OGG or MP3; mono 96 kbps for short UI sounds, stereo 128 kbps for anything over 30 seconds |
+| UI image | WEBP, PNG or JPG, longest side 1920 by default |
+
+Each file shows its size against a budget, and the whole set against a loading screen total of
+60 MB `[VERIFY]` (a size players will wait for, not a FiveM limit).
+
+## FiveM > Font
+
+![Font](docs/screens/fivem-font.png)
+
+TTF or OTF to small WOFF2 (or WOFF / TTF) for a resource's `web/` folder, one file per weight,
+named `{family}-{weight}` (`rajdhani-700.woff2`). Keeps only the characters you pick (basic Latin,
+Latin with accents and common symbols, everything, or your own text) and shows the subset in the
+preview. Writes `fonts.css` with one `@font-face` per weight, and copies the font's licence file
+(`OFL.txt` or `LICENSE*` beside the fonts) as `<Family>-LICENSE.txt`.
+
 ## How it fits together
 
 ```
 app/          Electron + Svelte 5 desktop app (nxt-ui kit, the same title bar as animation-lab)
   src/main/engine/   the converters: no Electron, so the tests run them directly
-cwhelper/     C# command-line helper on CodeWalker.Core: .awc and .dat54.rel from XML
+cwhelper/     C# command-line helper on CodeWalker.Core: sound banks, XML both ways, RPF unpacking
 third_party/codewalker   pinned git submodule (the commit animation-lab uses)
 scripts/bundle-helpers.ps1   downloads and places the bundled tools
 ```
@@ -83,7 +167,8 @@ Bundled tools (`app/helpers`, shipped in the installer, each with its licence):
 | ImageMagick portable Q16-HDRI | images |
 | pandoc | documents |
 | 7-Zip | archives, Zip it |
-| cwhelper (CodeWalker.Core) | the sound bank and sound data |
+| cwhelper (CodeWalker.Core) | the sound bank and sound data, game files to XML and back, .ytd packing, dlc.rpf unpacking |
+| texconv (DirectXTex, MIT) | DXT1 / DXT5 / BC7 textures for a .ytd |
 
 PDF output is printed by the app's own Chromium from a page pandoc writes, and PDFs are read with
 pdf.js in a hidden window, so no Office, LibreOffice or LaTeX install is needed. Fonts are converted
@@ -95,6 +180,10 @@ and subset with harfbuzz (subset-font), data files in JavaScript.
 cwhelper awc <in.awc.xml> <wav folder> <out.awc>   sound bank from CodeWalker XML + mono 16-bit PCM .wav files
 cwhelper rel <in.rel.xml> <out.rel>                 sound data from CodeWalker XML
 cwhelper inspect <file.awc|file.rel> [names]        what a file holds, as JSON
+cwhelper toxml <game file> <out folder> [nowav]     CodeWalker XML of a ymap, ytyp, ymt, ycd, ynd, ynv, rel, awc, ytd...
+cwhelper fromxml <file.<ext>.xml> <out file>        and back (a .ytd / .awc reads its .dds / .wav folder beside the xml)
+cwhelper rpf <file.rpf> <out folder> [gta folder]   unpacks an RPF and the RPFs inside it (the game folder only for its keys)
+cwhelper mkrpf <folder> <out.rpf>                   tests only: an unencrypted RPF of a folder
 cwhelper version
 ```
 
@@ -153,8 +242,9 @@ npm run render -- <out dir>          # the screens with the mock backend, for mo
 ```
 
 Without `app/helpers` the app and the tests use the tools on PATH (`ffmpeg`, `convert` for
-ImageMagick 6, `pandoc`, `7z`), which is how it is developed on Linux; the sound build then needs a
-`cwhelper` built with `dotnet publish cwhelper`.
+ImageMagick 6, `pandoc`, `7z`), which is how it is developed on Linux; the sound, texture, XML
+and vehicle tools then need a `cwhelper` built with `dotnet publish cwhelper`, and BC7 needs
+texconv (Windows only; without it DXT1 and DXT5 come from ImageMagick).
 
 The CI runs the engine tests on the bundled tools (every target must pass), the PDF tests inside
 Electron (`CONVERTLAB_SELFTEST=<folder> electron .`), then builds the installer.
