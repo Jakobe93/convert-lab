@@ -35,6 +35,25 @@ async function toDds(tools: Tools, src: string, out: string, c: Compression, siz
   await magick(tools, [png, '-define', `dds:compression=${c}`, '-define', `dds:mipmaps=${mipmaps ? mipCount(size.width, size.height) - 1 : 0}`, out]);
 }
 
+/** texconv reads BC7; it refuses some DDS files CodeWalker writes ("reached the end of the file"),
+ * which ImageMagick reads, so that is the fallback. */
+async function ddsToPng(tools: Tools, src: string, folder: string, png: string): Promise<void> {
+  if (!tools.texconv) {
+    await magick(tools, [`${src}[0]`, png]);
+    return;
+  }
+
+  try {
+    await run(tools.texconv, ['-nologo', '-y', '-ft', 'png', '-f', 'R8G8B8A8_UNORM', '-m', '1', '-o', folder, src]);
+  } catch (e) {
+    try {
+      await magick(tools, [`${src}[0]`, png]);
+    } catch {
+      throw e;
+    }
+  }
+}
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export async function buildYtd(tools: Tools, b: YtdBuild, onProgress: (f: number, text: string) => void): Promise<YtdResult> {
@@ -112,11 +131,7 @@ export async function exportYtd(tools: Tools, ytd: string, folder: string): Prom
       const src = join(reply.folder, f);
       const png = join(out, f.replace(/\.dds$/i, '.png'));
 
-      if (tools.texconv) {
-        await run(tools.texconv, ['-nologo', '-y', '-ft', 'png', '-f', 'R8G8B8A8_UNORM', '-m', '1', '-o', out, src]);
-      } else {
-        await magick(tools, [`${src}[0]`, png]);
-      }
+      await ddsToPng(tools, src, out, png);
 
       files.push(png);
     }
