@@ -1,5 +1,5 @@
 // Which tab and FiveM tool are open, and the output folder: state the screens share.
-export type Tab = 'convert' | 'fivem' | 'history';
+export type Tab = 'convert' | 'fivem' | 'download' | 'history';
 export type ToolId = 'sound' | 'ytd' | 'icons' | 'vehicle' | 'xml' | 'nui' | 'font';
 
 export const ui = $state({

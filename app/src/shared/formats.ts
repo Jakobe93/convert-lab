@@ -101,6 +101,8 @@ const DOC_GROUPS: TargetGroup[] = [
 const PDF_GROUPS: TargetGroup[] = [
   { name: 'Pages', targets: [t('pages-png', 'PNG', '', 'each page'), t('pages-jpg', 'JPG', '', 'each page')] },
   { name: 'Text', targets: [t('txt', 'TXT', 'txt')] },
+  // Every PDF given this target becomes one file (shared/pdf.ts); the sub line is the Convert tab's
+  { name: 'Combine', targets: [t('one-pdf', 'One PDF', 'pdf')] },
 ];
 
 const DATA_GROUPS: TargetGroup[] = [

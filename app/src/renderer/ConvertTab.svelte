@@ -15,6 +15,8 @@
     targetSummary,
   } from '../shared/formats';
   import { AUDIO_TARGETS, estimate } from '../shared/estimate';
+  import { ONE_PDF, parsePages } from '../shared/pdf';
+  import PdfPages from './PdfPages.svelte';
   import { api } from './lib/api';
   import { KIND_FOR, KIND_NAME, channelsName, codecName, folderOf, formatName } from './lib/display';
   import {
@@ -22,7 +24,9 @@
     cancel,
     chips,
     clearFinished,
+    combineItems,
     convertReady,
+    move,
     queue,
     remove,
     resetSettings,
@@ -33,6 +37,7 @@
     visibleItems,
     type Item,
   } from './lib/queue.svelte';
+  import { pageCounts } from './lib/pdfpages.svelte';
   import { flash } from './lib/shell.svelte';
 
   const item = $derived(selectedItem());
@@ -43,6 +48,16 @@
   const done = $derived(queue.items.filter((i) => i.state === 'done').length);
   const failed = $derived(queue.items.filter((i) => i.state === 'failed').length);
   const sameKind = $derived(item ? queue.items.filter((i) => i.kind === item.kind).length : 0);
+  const combine = $derived(combineItems());
+  const combining = $derived(item?.kind === 'pdf' && item.target === ONE_PDF);
+  /** Pages used and pages in all, for This run */
+  const combinePages = $derived(combine.reduce((sum, i) => {
+    const count = pageCounts[i.path] ?? 0;
+
+    return { used: sum.used + (count > 0 ? parsePages(i.pages, count)?.length ?? 0 : 0), all: sum.all + Math.max(0, count) };
+  }, { used: 0, all: 0 }));
+  const onlyCombine = $derived(ready > 0 && queue.items.filter((i) => i.state === 'ready').every((i) => i.kind === 'pdf' && i.target === ONE_PDF));
+  const badRange = (i: Item) => (pageCounts[i.path] ?? 0) > 0 && parsePages(i.pages, pageCounts[i.path] ?? 0) === null;
 
   const ANIMATED = ['gif', 'webp-anim', 'apng'];
   const FRAMES = ['frames-png', 'frames-jpg'];
@@ -67,6 +82,13 @@
   const outName = $derived.by(() => {
     if (!item || !target) return '';
 
+    if (combining) {
+      const first = combine[0];
+      const stem = first ? first.name.slice(0, first.name.length - first.ext.length - 1) : '';
+
+      return `${(queue.combineName || '{name}_combined').replaceAll('{name}', stem)}.pdf`;
+    }
+
     const stem = item.name.slice(0, item.name.length - item.ext.length - 1);
     const name = (queue.output.nameTemplate || '{name}').replaceAll('{name}', stem);
 
@@ -77,6 +99,8 @@
 
   /** "mp4 · h.264", "webp · 85", "ogg · 160 kbps": the target and its main setting. */
   function line(i: Item): string {
+    if (i.kind === 'pdf' && i.target === ONE_PDF) return `one pdf · ${combine.indexOf(i) + 1} of ${combine.length}`;
+
     return targetSummary(i.kind, i.target, i.settings).toLowerCase();
   }
 
@@ -110,7 +134,10 @@
 
     if (typing || !visible.length) return;
 
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.altKey && item) {
+      e.preventDefault();
+      move(item.id, e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
 
       const at = visible.findIndex((i) => i.id === queue.selected);
@@ -171,7 +198,7 @@
             </button>
           {/each}
         </div>
-        <div class="nx-note">Failed rows keep their error. Click one to see it, or copy it from Help.</div>
+        <div class="nx-note">{combine.length ? 'One PDF takes the PDFs in queue order. Move one with Alt ↑ ↓.' : 'Failed rows keep their error. Click one to see it, or copy it from Help.'}</div>
       {:else}
         <div class="nx-empty">Nothing in the queue yet</div>
       {/if}
@@ -207,6 +234,16 @@
             <div class="nx-stat"><span>Frames</span><b class="nx-num">{item.info.frames ?? 1}</b></div>
             <div class="nx-stat"><span>File size</span><b class="nx-num">{formatBytes(item.size)}</b></div>
             <div class="nx-stat"><span>Modified</span><b class="nx-num">{new Date(item.modified).toLocaleDateString()}</b></div>
+          {:else if item.kind === 'pdf'}
+            {@const count = pageCounts[item.path] ?? 0}
+            {#if !combining}<div class="nx-stat"><span>Format</span><b>{formatName(item.ext)}</b></div>{/if}
+            <div class="nx-stat"><span>Pages</span><b class="nx-num">{count > 0 ? count : '—'}</b></div>
+            <div class="nx-stat"><span>File size</span><b class="nx-num">{formatBytes(item.size)}</b></div>
+            <div class="nx-stat"><span>Modified</span><b class="nx-num">{new Date(item.modified).toLocaleDateString()}</b></div>
+            {#if combining}
+              <div class="nx-stat stin"><span>Use pages</span><input class="nx-input nxh-mono" class:bad={badRange(item)} placeholder="All" spellcheck="false" bind:value={item.pages} disabled={item.state === 'running' || item.state === 'waiting'} /></div>
+              <div class="nx-stat"><span>In one pdf</span><b class="nx-num">{combine.indexOf(item) + 1}<small>of {combine.length}</small></b></div>
+            {/if}
           {:else}
             <div class="nx-stat"><span>Format</span><b>{formatName(item.ext)}</b></div>
             <div class="nx-stat"><span>File size</span><b class="nx-num">{formatBytes(item.size)}</b></div>
@@ -224,6 +261,29 @@
     </div>
 
     <div class="nx-panel" style="flex:1;min-height:0">
+      {#if item.kind === 'pdf'}
+        <!-- A PDF shows its pages; with One PDF, the pages of every PDF going in -->
+        <div class="nx-pane pane2">
+          <div class="conv" class:locked={item.state === 'running' || item.state === 'waiting'}>
+            <div class="nx-sec">Convert to <small>{KIND_FOR[item.kind]}</small></div>
+            <div class="fmt">
+              {#each targetGroups(item.kind).flatMap((g) => g.targets) as t (t.id)}
+                <button class="nx-chip" class:on={item.target === t.id} onclick={() => setTarget(item, t.id)}>{t.label}{#if t.id === ONE_PDF}<i>all {queue.items.filter((i) => i.kind === 'pdf').length} in queue</i>{:else if t.sub}<i>{t.sub}</i>{/if}</button>
+              {/each}
+            </div>
+            {#if item.target.startsWith('pages-')}
+              {@const d = item.settings.doc}
+              <span class="nx-sec">Resolution <small>dpi</small></span>
+              <div class="nx-chips">
+                {#each ['96', '150', '300'] as val (val)}
+                  <button class="nx-chip" class:on={d.dpi === val} onclick={() => setSetting(item, 'doc', { dpi: val as typeof d.dpi })}>{val}</button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+          <PdfPages files={combining ? combine : [item]} combine={combining} selected={item.id} onselect={(id) => (queue.selected = id)} />
+        </div>
+      {:else}
       <div class="nx-pane">
         <!-- A file that is converting keeps its settings until it is done. -->
         <div class="cols" class:locked={item.state === 'running' || item.state === 'waiting'}>
@@ -328,19 +388,9 @@
               {#if item.target === 'jpg' || item.target === 'bmp'}
                 <div class="nx-note">{item.target.toUpperCase()} has no transparency: see-through parts turn white.</div>
               {/if}
-            {:else if (item.kind === 'doc' && item.target === 'pdf') || (item.kind === 'pdf' && item.target !== 'txt')}
+            {:else if item.kind === 'doc' && item.target === 'pdf'}
               {@const d = item.settings.doc}
-              {#if item.kind === 'doc'}
-                <div class="set"><span>Page size</span><span class="nx-seg"><button class:on={d.page === 'a4'} onclick={() => setSetting(item, 'doc', { page: 'a4' })}>A4</button><button class:on={d.page === 'letter'} onclick={() => setSetting(item, 'doc', { page: 'letter' })}>Letter</button></span></div>
-              {:else}
-                <div class="set"><span>Resolution<small>Dots per inch</small></span>
-                  <div class="nx-chips">
-                    {#each ['96', '150', '300'] as val (val)}
-                      <button class="nx-chip" class:on={d.dpi === val} onclick={() => setSetting(item, 'doc', { dpi: val as typeof d.dpi })}>{val}</button>
-                    {/each}
-                  </div>
-                </div>
-              {/if}
+              <div class="set"><span>Page size</span><span class="nx-seg"><button class:on={d.page === 'a4'} onclick={() => setSetting(item, 'doc', { page: 'a4' })}>A4</button><button class:on={d.page === 'letter'} onclick={() => setSetting(item, 'doc', { page: 'letter' })}>Letter</button></span></div>
             {:else if item.kind === 'data'}
               {@const dt = item.settings.data}
               <div class="set"><span>Readable layout<small>Indented, one value per line</small></span><span class="nx-seg"><button class:on={dt.pretty} onclick={() => setSetting(item, 'data', { pretty: true })}>On</button><button class:on={!dt.pretty} onclick={() => setSetting(item, 'data', { pretty: false })}>Off</button></span></div>
@@ -378,6 +428,7 @@
           </div>
         </div>
       </div>
+      {/if}
     </div>
   {:else}
     <div class="nx-panel" style="flex:1"><div class="nx-empty">Drop files on the window to start</div></div>
@@ -419,7 +470,11 @@
         <div class="seg3"><span class="nx-seg"><button class:on={queue.output.saveTo === 'source'} onclick={() => (queue.output.saveTo = 'source')}>Next to source</button><button class:on={queue.output.saveTo === 'folder'} onclick={() => (queue.output.saveTo = 'folder')}>Output folder</button></span></div>
       </div>
       <div class="fld"><span>File name</span>
-        <input class="nx-input nxh-mono" bind:value={queue.output.nameTemplate} spellcheck="false" />
+        {#if combining}
+          <input class="nx-input nxh-mono" bind:value={queue.combineName} spellcheck="false" />
+        {:else}
+          <input class="nx-input nxh-mono" bind:value={queue.output.nameTemplate} spellcheck="false" />
+        {/if}
         {#if outName}<div class="pv">→ <b>{outName}</b></div>{/if}
       </div>
       <div class="fld"><span>If the file exists</span>
@@ -429,16 +484,26 @@
           <button class:on={queue.output.exists === 'skip'} onclick={() => (queue.output.exists = 'skip')}>Skip</button>
         </span></div>
       </div>
+      {#if !combining}
       <div class="fld"><span>Apply these settings to</span>
         <div class="seg3"><span class="nx-seg"><button class:on={queue.applyTo === 'file'} onclick={() => (queue.applyTo = 'file')}>This file</button><button class:on={queue.applyTo === 'kind'} onclick={() => (queue.applyTo = 'kind')}>All {item ? KIND_PLURAL[item.kind] : 'of its kind'}{item ? ` · ${sameKind}` : ''}</button></span></div>
       </div>
+      {/if}
       <div class="nx-sec">This run</div>
-      <div class="lr">Files to convert <small>{ready}</small></div>
-      <div class="lr">Done <small>{done}</small></div>
-      <div class="lr">Failed <small>{failed}</small></div>
-      <div class="lr">Keep metadata <span class="nx-seg"><button class:on={queue.output.keepMetadata} onclick={() => (queue.output.keepMetadata = true)}>On</button><button class:on={!queue.output.keepMetadata} onclick={() => (queue.output.keepMetadata = false)}>Off</button></span></div>
+      {#if combining}
+        <div class="lr">PDFs to combine <small>{combine.length}</small></div>
+        <div class="lr">Pages <small>{combinePages.used} of {combinePages.all}</small></div>
+        <div class="lr">Files out <small>1</small></div>
+      {:else}
+        <div class="lr">Files to convert <small>{ready}</small></div>
+        <div class="lr">Done <small>{done}</small></div>
+        <div class="lr">Failed <small>{failed}</small></div>
+      {/if}
+      {#if !combining}
+        <div class="lr">Keep metadata <span class="nx-seg"><button class:on={queue.output.keepMetadata} onclick={() => (queue.output.keepMetadata = true)}>On</button><button class:on={!queue.output.keepMetadata} onclick={() => (queue.output.keepMetadata = false)}>Off</button></span></div>
+      {/if}
       <div class="bottom">
-        <button class="nx-go" disabled={queue.running || !ready} aria-busy={queue.running} onclick={convertReady}>{#if queue.running}<i class="nx-spin"></i>Converting{:else}Convert {ready} file{ready === 1 ? '' : 's'}{/if}</button>
+        <button class="nx-go" disabled={queue.running || !ready} aria-busy={queue.running} onclick={convertReady}>{#if queue.running}<i class="nx-spin"></i>{onlyCombine ? 'Combining' : 'Converting'}{:else if onlyCombine}Combine {ready} PDF{ready === 1 ? '' : 's'}{:else}Convert {ready} file{ready === 1 ? '' : 's'}{/if}</button>
         <div class="ops"><button class="nx-btn" disabled={!done} onclick={clearFinished}>Clear finished</button><button class="nx-btn" disabled={!failed || queue.running} onclick={retryFailed}>Retry failed</button></div>
       </div>
     </div>
@@ -454,8 +519,12 @@
     {/if}
     <span class="nx-hi" class:dim={queue.items.length < 2}><kbd class="nx-hk">↑</kbd><kbd class="nx-hk">↓</kbd><span>Browse</span></span>
     <span class="nx-hi"><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">V</kbd><span>Paste files</span></span>
+    {#if item?.kind === 'pdf'}
+      <span class="nx-hi" class:dim={queue.items.length < 2}><kbd class="nx-hk">Alt</kbd><kbd class="nx-hk">↑</kbd><kbd class="nx-hk">↓</kbd><span>Move</span></span>
+      <span class="nx-hi"><kbd class="nx-hk">Space</kbd><span>Read page</span></span>
+    {/if}
     <span class="nx-hi" class:dim={!item}><kbd class="nx-hk">Del</kbd><span>Remove</span></span>
     <span class="nx-hsep"></span>
-    <span class="nx-hi" class:dim={!ready}><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">Enter</kbd><span>Convert</span></span>
+    <span class="nx-hi" class:dim={!ready}><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">Enter</kbd><span>{onlyCombine ? 'Combine' : 'Convert'}</span></span>
   </div>
 </div>

@@ -1,12 +1,13 @@
 # convert-lab
 
 Desktop tool that converts files on your own PC: images, video, audio, documents, PDFs, data
-files, archives, fonts and subtitles, plus FiveM tools (sound resources, texture dictionaries,
-inventory icons, addon vehicles, game files to XML and back, NUI media and web fonts). Nothing is
-uploaded anywhere: every conversion runs on tools bundled inside the app. It is an external app
-only; nothing in this repo runs in game.
+files, archives, fonts and subtitles, combines PDFs, downloads videos from a link, plus FiveM
+tools (sound resources, texture dictionaries, inventory icons, addon vehicles, game files to XML
+and back, NUI media and web fonts). Nothing is uploaded anywhere: every conversion runs on tools
+bundled inside the app. It is an external app only; nothing in this repo runs in game.
 
-**Version 0.2.0**: the Convert tab (every kind below), the History tab and seven FiveM tools. See
+**Version 0.3.0**: the Convert tab (every kind below, and One PDF), the Download tab, the History
+tab and seven FiveM tools. See
 [PLAN.md](PLAN.md) for the design and what comes next, [docs/mockups/](docs/mockups/) for the
 concept screens and [docs/screens/](docs/screens/) for the built app (rendered with test data).
 
@@ -23,7 +24,7 @@ ffmpeg build is GPL. Files the tool makes are yours to ship anywhere.
 | Video | mp4 mov mkv avi webm wmv flv ts m2ts 3gp mpg ogv | mp4 (H.264 / H.265), webm (VP9 / AV1), mkv mov avi wmv flv; gif, animated webp, apng; mp3 wav ogg m4a flac opus; every frame as png / jpg; a thumbnail. Size, frame rate, quality, trim, keep audio, encoder speed |
 | Audio | mp3 wav ogg opus flac m4a aac wma aiff amr ac3 | mp3 wav ogg m4a flac opus aac aiff wma; bitrate, sample rate, channels, trim |
 | Document | docx odt rtf md html txt epub | pdf docx odt rtf epub md html txt (Markdown from Word keeps its pictures in `<name>_media`) |
-| PDF | pdf | every page as png / jpg (96, 150 or 300 dpi), the text as txt |
+| PDF | pdf | every page as png / jpg (96, 150 or 300 dpi), the text as txt; **One PDF**: every PDF in the queue combined into one file |
 | Data | json yaml toml xml csv xlsx | json yaml toml xml; csv and xlsx (first sheet) for lists of records |
 | Archive | zip 7z rar tar gz tgz bz2 xz | zip 7z tar tar.gz, or unpacked to a folder |
 | Font | ttf otf woff woff2 | woff2 woff, desktop ttf / otf; all characters, Latin only, or your own list |
@@ -35,6 +36,38 @@ every file of that kind at once. A failed file keeps its error on the row; Copy 
 clipboard. Files are written as `~name.ext` and renamed when finished, so a failed or cancelled
 one never leaves half a file under the real name, and the source is never overwritten.
 
+## One PDF
+
+![One PDF](docs/screens/pdf-combine.png)
+
+Drop the PDFs in the Convert queue and pick **One PDF** on any of them: every PDF in the queue goes
+into one file, in queue order (Alt ↑ ↓ moves the selected file). Every page of every PDF shows
+under its name; **Use pages** takes `1-3, 5` or `10-end` (empty is every page), and pages left
+out stay in view, dimmed. Double-click a page or press Space to read it full size, ← → to page
+through, Esc to go back. The file is named `{name}_combined` after the first PDF unless you change
+it. The pages are copied as they are (pdf-lib), not printed again, so text stays text. A PDF that
+is locked against changes cannot be copied from and says so.
+
+![Reading a page](docs/screens/pdf-combine-read.png)
+
+## Download tab
+
+![Download](docs/screens/download.png)
+
+Paste a link (Ctrl V anywhere on the tab, or into the box) from YouTube or most other video sites;
+a playlist link adds every video in it. Each link shows its picture, title, channel and length.
+Pick **MP4**, **WEBM**, **MP3** or **M4A**, the quality (sizes the video does not have are greyed
+out; for MP3 / M4A it is the bitrate), and optionally a **Start / End** to download only part of it.
+Files go to `<output folder>\Downloads`, named `{title}` (or `{channel}`) unless you change it.
+Downloads run two at a time with their speed and time left; one that cannot be downloaded says
+why on its row (private, removed, age-restricted, needs a sign-in). **Send to Convert** puts the
+finished file in the Convert queue. Downloads are in History with a **Download** chip and
+**Download again**.
+
+It runs yt-dlp, which talks to the site directly (no website in between). YouTube changes often,
+so the app keeps its own copy of yt-dlp up to date (it checks at most once a day). YouTube's
+terms only allow downloading where YouTube offers it; keep to videos you are allowed to keep.
+
 ## History
 
 ![History](docs/screens/history.png)
@@ -42,7 +75,8 @@ one never leaves half a file under the real name, and the source is never overwr
 Every conversion and FiveM build is listed for 30 days (`%APPDATA%\Convert Lab\history.jsonl`):
 search by file name, filter by kind or Failed, open the file or its folder, copy the settings, or
 **Convert again** (Ctrl R), which puts the file back in the Convert queue with the same target and
-settings. FiveM builds are listed but are rebuilt from their own tool.
+settings, or **Download again** for a download. FiveM builds and One PDF are listed but are made
+again from their own screen.
 
 ## FiveM > Sound resource
 
@@ -169,10 +203,12 @@ Bundled tools (`app/helpers`, shipped in the installer, each with its licence):
 | 7-Zip | archives, Zip it |
 | cwhelper (CodeWalker.Core) | the sound bank and sound data, game files to XML and back, .ytd packing, dlc.rpf unpacking |
 | texconv (DirectXTex, MIT) | DXT1 / DXT5 / BC7 textures for a .ytd |
+| yt-dlp (Unlicense) | the Download tab; the app runs its own updated copy from `%APPDATA%\Convert Lab\yt-dlp`, and its own exe as the JavaScript runtime YouTube needs |
 
 PDF output is printed by the app's own Chromium from a page pandoc writes, and PDFs are read with
 pdf.js in a hidden window, so no Office, LibreOffice or LaTeX install is needed. Fonts are converted
-and subset with harfbuzz (subset-font), data files in JavaScript.
+and subset with harfbuzz (subset-font), data files in JavaScript. One PDF copies pages with
+pdf-lib (MIT); the Convert tab draws a PDF's pages with pdf.js.
 
 ### cwhelper
 
@@ -191,7 +227,7 @@ Each prints one JSON line; errors go to stderr with exit code 1. `awc` reads the
 before it reports success, and names the .wav CodeWalker could not read (CodeWalker itself hides
 that error).
 
-## Download
+## Install
 
 Download the installer (`convert-lab-setup-<version>.exe`) from this repo's **Releases** page and
 run it. Everything is inside it; nothing else to install. Converted files go to

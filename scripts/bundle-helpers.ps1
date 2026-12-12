@@ -5,6 +5,7 @@
 #   pandoc/    pandoc
 #   7zip/      7z.exe + 7z.dll, copied from the 7-Zip install on the machine (GitHub's Windows runners have it)
 #   texconv/   Microsoft's texconv (DirectXTex), for BC7 and DXT textures in a .ytd
+#   yt-dlp/    yt-dlp.exe for the Download tab (the app keeps its own updated copy after that)
 # Each tool keeps its licence file beside it. Run from the repo root on Windows, with the .NET 8 SDK,
 # the GitHub CLI (gh, signed in or GH_TOKEN set) and 7-Zip installed.
 $ErrorActionPreference = 'Stop'
@@ -77,6 +78,14 @@ gh release download -R microsoft/DirectXTex -p 'texconv.exe' -D $tc
 if (-not (Test-Path (Join-Path $tc 'texconv.exe'))) { throw 'No texconv.exe in the latest DirectXTex release' }
 gh api -H 'Accept: application/vnd.github.raw' repos/microsoft/DirectXTex/contents/LICENSE | Set-Content -Encoding utf8 (Join-Path $tc 'LICENSE.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the DirectXTex licence' }
+
+# ---- yt-dlp ---------------------------------------------------------------------------------
+$yd = Join-Path $helpers 'yt-dlp'
+New-Item -ItemType Directory -Path $yd | Out-Null
+gh release download -R yt-dlp/yt-dlp -p 'yt-dlp.exe' -D $yd
+if (-not (Test-Path (Join-Path $yd 'yt-dlp.exe'))) { throw 'No yt-dlp.exe in the latest yt-dlp release' }
+gh api -H 'Accept: application/vnd.github.raw' repos/yt-dlp/yt-dlp/contents/LICENSE | Set-Content -Encoding utf8 (Join-Path $yd 'LICENSE.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the yt-dlp licence' }
 
 Remove-Item -Recurse -Force $tmp
 Get-ChildItem $helpers | ForEach-Object { Write-Host ("{0,-10} {1,8:N1} MB" -f $_.Name, ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) }

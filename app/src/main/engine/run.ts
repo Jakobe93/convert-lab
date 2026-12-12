@@ -14,6 +14,8 @@ export type Tools = {
   /** DirectXTex's texconv, for BC7 and fast DDS; '' where it is not bundled (Linux), and
    * ImageMagick writes DXT1 / DXT5 instead */
   texconv: string;
+  /** yt-dlp, for the Download tab; '' where there is none */
+  ytdlp: string;
 };
 
 export type RunOptions = {
@@ -21,6 +23,8 @@ export type RunOptions = {
   /** Called with each stdout line */
   onLine?: (line: string) => void;
   cwd?: string;
+  /** Added to this process's environment */
+  env?: Record<string, string>;
 };
 
 /** Keeps the end of a stream for the error message. */
@@ -48,7 +52,8 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
       return;
     }
 
-    const child = spawn(command, args, { windowsHide: true, cwd: options.cwd });
+    const env = options.env ? { ...process.env, ...options.env } : undefined;
+    const child = spawn(command, args, { windowsHide: true, cwd: options.cwd, env });
     const err = new Tail();
     let out = '';
 

@@ -19,6 +19,7 @@ export function toolPaths(): Tools {
       sevenZip: join(helpers, '7zip', `7z${exe}`),
       cwhelper: join(helpers, 'cwhelper', `cwhelper${exe}`),
       texconv: existsSync(join(helpers, 'texconv', 'texconv.exe')) ? join(helpers, 'texconv', 'texconv.exe') : '',
+      ytdlp: join(helpers, 'yt-dlp', `yt-dlp${exe}`),
     };
   }
 
@@ -30,6 +31,7 @@ export function toolPaths(): Tools {
     sevenZip: '7z',
     cwhelper: 'cwhelper',
     texconv: '',
+    ytdlp: 'yt-dlp',
   };
 }
 

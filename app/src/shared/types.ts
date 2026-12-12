@@ -62,6 +62,9 @@ export type JobEvent = {
   outSize?: number;
   /** Game file to XML: entities or archetypes in it */
   items?: number;
+  /** Download: bytes a second and seconds left, while it runs */
+  speed?: number;
+  eta?: number;
   error?: string;
 };
 
@@ -230,13 +233,15 @@ export type HistoryEntry = {
   /** The file, or the resource / dictionary a FiveM tool built */
   name: string;
   source: string;
-  kind: Kind | 'fivem';
+  kind: Kind | 'fivem' | 'download';
   /** "MOV", "AUDIO × 5" */
   from: string;
   /** "MP4 · H.264", "Sound resource" */
   to: string;
   target?: string;
   settings?: Settings;
+  /** A download: the link and how it was downloaded, for Download again */
+  download?: DownloadSettings;
   state: 'done' | 'failed' | 'cancelled' | 'skipped';
   out?: string;
   before: number;
@@ -266,6 +271,62 @@ export type PickFilter = 'any' | 'audio' | 'image' | 'ytd' | 'font' | 'game' | '
 export type ToolProgress = (progress: number, text: string) => void;
 
 /** The API the preload script exposes on `window.convertlab`. */
+/** One PDF: the files in queue order, each with its "Use pages" text ("" for all). */
+export type CombineJob = {
+  id: string;
+  sources: { path: string; pages: string }[];
+  output: Output;
+};
+
+export type DownloadFormat = 'mp4' | 'webm' | 'mp3' | 'm4a';
+export type VideoQuality = 'best' | 1440 | 1080 | 720 | 480;
+export type AudioQuality = 'best' | 320 | 192 | 128;
+
+/** How one link is downloaded. `start` / `end`: "1:20", "2:05" or "" for the whole video. */
+export type DownloadSettings = {
+  format: DownloadFormat;
+  video: VideoQuality;
+  audio: AudioQuality;
+  nameTemplate: string;
+  start: string;
+  end: string;
+};
+
+export type VideoStream = { height: number; fps: number; vcodec: string; ext: string; size: number };
+export type AudioStream = { abr: number; acodec: string; ext: string; size: number };
+
+/** What yt-dlp says about one video. Sizes are bytes, 0 when the site does not say. */
+export type LinkInfo = {
+  url: string;
+  title: string;
+  channel: string;
+  /** Seconds, 0 for a live stream or when unknown */
+  duration: number;
+  thumbnail: string;
+  /** "youtube.com" */
+  site: string;
+  /** "20261102" */
+  uploaded: string;
+  videos: VideoStream[];
+  audios: AudioStream[];
+};
+
+export type LinkProbe =
+  | { kind: 'video'; info: LinkInfo }
+  | { kind: 'playlist'; title: string; entries: { url: string; title: string; duration: number }[] };
+
+export type DownloadJob = {
+  id: string;
+  url: string;
+  title: string;
+  channel: string;
+  /** Seconds, for the section and History */
+  duration: number;
+  settings: DownloadSettings;
+  folder: string;
+  exists: Output['exists'];
+};
+
 export type ConvertLabApi = {
   version(): Promise<string>;
   tools(): Promise<ToolVersions>;
@@ -302,6 +363,12 @@ export type ConvertLabApi = {
   /** The subset of one font as base64 WOFF2, for the preview line */
   previewFont(font: FontInfo, plan: FontPlan): Promise<string>;
   buildFonts(plan: FontPlan): Promise<FontResult>;
+  clipboardText(): Promise<string>;
+  pdfBytes(path: string): Promise<Uint8Array>;
+  combinePdfs(job: CombineJob, onEvent: (e: JobEvent) => void): Promise<void>;
+  probeLink(url: string): Promise<LinkProbe>;
+  linkThumbnail(url: string): Promise<string>;
+  download(jobs: DownloadJob[], onEvent: (e: JobEvent) => void): Promise<void>;
   history(): Promise<HistoryEntry[]>;
   removeHistory(id: string): Promise<void>;
   zipFolder(folder: string): Promise<string>;

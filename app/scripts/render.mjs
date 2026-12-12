@@ -30,7 +30,7 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 
 page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text()); });
 
-// [file, query, buttons to click (by their text) before the shot]
+// [file, query, buttons to click (by their text) or keys to press ('key:Space') before the shot]
 const shots = [
   ['convert.png', '?demo=convert', []],
   ['convert-failed.png', '?demo=convert', ['server_rules.docx']],
@@ -45,6 +45,9 @@ const shots = [
   ['fivem-nui.png', '?demo=nui', []],
   ['fivem-font.png', '?demo=font', []],
   ['history.png', '?demo=history', []],
+  ['download.png', '?demo=download', []],
+  ['pdf-combine.png', '?demo=pdf', []],
+  ['pdf-combine-read.png', '?demo=pdf', ['job_handbook.pdf', 'key:Space', 'key:ArrowRight', 'key:ArrowRight', 'key:ArrowRight', 'key:ArrowRight']],
   ['menu-tools.png', '?demo=convert', ['Tools']],
   ['menu-help.png', '?demo=convert', ['Help']],
 ];
@@ -54,7 +57,8 @@ for (const [name, query, clicks] of shots) {
   await page.waitForTimeout(700);
 
   for (const text of clicks) {
-    await page.getByRole('button', { name: text, exact: false }).first().click();
+    if (text.startsWith('key:')) await page.keyboard.press(text.slice(4));
+    else await page.getByRole('button', { name: text, exact: false }).first().click();
     await page.waitForTimeout(250);
   }
 

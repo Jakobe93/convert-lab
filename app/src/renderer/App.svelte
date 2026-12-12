@@ -2,12 +2,14 @@
   import { onMount } from 'svelte';
   import type { ToolVersions } from '../shared/types';
   import ConvertTab from './ConvertTab.svelte';
+  import DownloadTab from './DownloadTab.svelte';
   import FivemTab from './FivemTab.svelte';
   import HistoryTab from './HistoryTab.svelte';
   import TitleBar from './TitleBar.svelte';
   import TokenPanel from './TokenPanel.svelte';
   import UpdatePanel from './UpdatePanel.svelte';
   import { api, isMock } from './lib/api';
+  import { addLinks, linksIn } from './lib/download.svelte';
   import { addFonts } from './lib/font.svelte';
   import { loadHistory } from './lib/history.svelte';
   import { addIcons } from './lib/icons.svelte';
@@ -22,7 +24,7 @@
   import { addGameFiles } from './lib/xml.svelte';
   import { addTextures } from './lib/ytd.svelte';
 
-  const TABS: Tab[] = ['convert', 'fivem', 'history'];
+  const TABS: Tab[] = ['convert', 'fivem', 'download', 'history'];
 
   /** Where files dropped or pasted on each FiveM tool go. */
   const ADD: Record<ToolId, (paths: string[]) => Promise<void>> = {
@@ -49,7 +51,7 @@
 
   function addTo(paths: string[]): Promise<void> {
     if (ui.tab === 'fivem') return ADD[ui.tool](paths);
-    if (ui.tab === 'history') ui.tab = 'convert';
+    if (ui.tab === 'history' || ui.tab === 'download') ui.tab = 'convert';
 
     return addPaths(paths);
   }
@@ -70,10 +72,20 @@
     const files = [...(e.dataTransfer?.files ?? [])];
 
     if (files.length) void addTo(api.pathsOf(files));
+    else if (ui.tab === 'download') void addLinks(linksIn(e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || ''));
   }
 
   async function paste(): Promise<void> {
     try {
+      if (ui.tab === 'download') {
+        const links = linksIn(await api.clipboardText());
+
+        if (links.length) await addLinks(links);
+        else flash('No link on the clipboard');
+
+        return;
+      }
+
       const paths = await api.clipboardFiles();
 
       if (paths.length) await addTo(paths);
@@ -131,6 +143,7 @@
     <kbd class="nx-key sm">Q</kbd>
     <button class="nx-mode sm" class:on={ui.tab === 'convert'} onclick={() => openTab('convert')}>Convert</button>
     <button class="nx-mode sm" class:on={ui.tab === 'fivem'} onclick={() => openTab('fivem')}>FiveM</button>
+    <button class="nx-mode sm" class:on={ui.tab === 'download'} onclick={() => openTab('download')}>Download</button>
     <button class="nx-mode sm" class:on={ui.tab === 'history'} onclick={() => openTab('history')}>History</button>
     <kbd class="nx-key sm">E</kbd>
     <span class="sp"></span>
@@ -142,6 +155,8 @@
     <ConvertTab />
   {:else if ui.tab === 'fivem'}
     <FivemTab />
+  {:else if ui.tab === 'download'}
+    <DownloadTab />
   {:else}
     <HistoryTab />
   {/if}

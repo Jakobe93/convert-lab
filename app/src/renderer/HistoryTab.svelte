@@ -2,6 +2,7 @@
   // The History tab, from the approved mockup (docs/mockups/history.png).
   import { onMount } from 'svelte';
   import { KEEP_DAYS, crfFor, formatBytes, qualityName } from '../shared/formats';
+  import { qualityName as downloadQuality } from '../shared/download';
   import type { HistoryEntry } from '../shared/types';
   import { api } from './lib/api';
   import { CHIPS, convertAgain, hist, loadHistory, matches, removeEntry, took, visible, when } from './lib/history.svelte';
@@ -31,6 +32,8 @@
     return { n, unit };
   }
 
+  const canRedo = (e: HistoryEntry) => (e.kind === 'download' ? Boolean(e.download) : e.kind !== 'fivem' && Boolean(e.target));
+
   /** The settings that mattered for this entry, as label / value pairs. */
   function used(e: HistoryEntry): [string, string][] {
     const s = e.settings;
@@ -58,6 +61,12 @@
       rows.push(['Quality', String(im.quality)]);
     } else if (s && e.kind === 'font') {
       rows.push(['Characters', s.font.subset === 'all' ? 'All' : s.font.subset === 'latin' ? 'Latin' : 'Custom']);
+    } else if (e.download) {
+      const d = e.download;
+
+      rows.push(['As', d.format.toUpperCase()]);
+      rows.push(['Quality', downloadQuality(d)]);
+      rows.push(['Part', d.start || d.end ? `${d.start || '0:00'} to ${d.end || 'end'}` : 'Whole video']);
     }
 
     rows.push(['Took', took(e.ms)]);
@@ -66,7 +75,7 @@
   }
 
   async function copySettings(e: HistoryEntry): Promise<void> {
-    await api.copy(JSON.stringify({ target: e.target, settings: e.settings }, null, 2));
+    await api.copy(JSON.stringify(e.download ? { link: e.source, download: e.download } : { target: e.target, settings: e.settings }, null, 2));
     flash('Settings copied');
   }
 
@@ -155,9 +164,9 @@
           {#each used(picked) as [label, value] (label)}<div>{label} <small>{value}</small></div>{/each}
         </div>
         <div class="bottom">
-          <button class="nx-go" disabled={picked.kind === 'fivem' || !picked.target} onclick={() => convertAgain(picked)}>Convert again</button>
+          <button class="nx-go" disabled={!canRedo(picked)} onclick={() => convertAgain(picked)}>{picked.kind === 'download' ? 'Download again' : 'Convert again'}</button>
           <div class="ops2"><button class="nx-btn" disabled={!picked.out} onclick={() => picked.out && api.openPath(picked.out)}>Open file</button><button class="nx-btn" disabled={!picked.out} onclick={() => picked.out && api.showItem(picked.out)}>Show in folder</button></div>
-          <div class="ops2"><button class="nx-btn" disabled={!picked.settings} onclick={() => copySettings(picked)}>Copy settings</button><button class="nx-btn bad" onclick={() => removeEntry(picked.id)}>Remove</button></div>
+          <div class="ops2"><button class="nx-btn" disabled={!picked.settings && !picked.download} onclick={() => copySettings(picked)}>Copy settings</button><button class="nx-btn bad" onclick={() => removeEntry(picked.id)}>Remove</button></div>
         </div>
       </div>
     {:else}
@@ -176,7 +185,7 @@
     {/if}
     <span class="nx-hi" class:dim={list.length < 2}><kbd class="nx-hk">↑</kbd><kbd class="nx-hk">↓</kbd><span>Browse</span></span>
     <span class="nx-hi" class:dim={!picked?.out}><kbd class="nx-hk">Enter</kbd><span>Open file</span></span>
-    <span class="nx-hi" class:dim={!picked || picked.kind === 'fivem'}><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">R</kbd><span>Convert again</span></span>
+    <span class="nx-hi" class:dim={!picked || !canRedo(picked)}><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">R</kbd><span>{picked?.kind === 'download' ? 'Download again' : 'Convert again'}</span></span>
     <span class="nx-hi" class:dim={!picked}><kbd class="nx-hk">Del</kbd><span>Remove</span></span>
     <span class="nx-hsep"></span>
     <span class="nx-hi"><kbd class="nx-hk">Ctrl</kbd><kbd class="nx-hk">F</kbd><span>Search</span></span>

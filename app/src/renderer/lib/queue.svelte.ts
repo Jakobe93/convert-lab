@@ -8,13 +8,17 @@ import {
   type Kind,
   type Settings,
 } from '../../shared/formats';
+import { ONE_PDF } from '../../shared/pdf';
 import type { AddedFile, JobEvent, JobRequest, JobState, Output } from '../../shared/types';
 import { api } from './api';
+import { countPages, dropPdf } from './pdfpages.svelte';
 import { errorText, flash } from './shell.svelte';
 
 export type Item = AddedFile & {
   target: string;
   settings: Settings;
+  /** A PDF going into One PDF: "1-3, 5", or "" for every page */
+  pages: string;
   state: JobState;
   progress: number;
   out?: string;
@@ -30,6 +34,8 @@ export const queue = $state({
   /** "Apply these settings to": this file, or every file of its kind */
   applyTo: 'kind' as 'file' | 'kind',
   output: { saveTo: 'folder', folder: '', nameTemplate: '{name}', exists: 'rename', keepMetadata: false } as Output,
+  /** One PDF's file name; {name} is the first PDF's */
+  combineName: '{name}_combined',
   running: false,
   adding: false,
 });
@@ -69,8 +75,16 @@ function touched(i: Item): void {
   }
 }
 
+/** The PDFs that become One PDF, in queue order. */
+export function combineItems(): Item[] {
+  return queue.items.filter((i) => i.kind === 'pdf' && i.target === ONE_PDF);
+}
+
 export function setTarget(item: Item, target: string): void {
-  for (const i of scope(item)) {
+  // One PDF is about every PDF in the queue, so it goes to all of them
+  const items = target === ONE_PDF ? queue.items.filter((i) => i.kind === 'pdf' && !busy(i)) : scope(item);
+
+  for (const i of items) {
     if (!findTarget(i.kind, target)) continue;
 
     i.target = target;
@@ -116,9 +130,12 @@ export async function addPaths(paths: string[]): Promise<void> {
         ...f,
         target: twin?.target ?? defaultTarget(f.kind, f.ext),
         settings: twin ? structuredClone($state.snapshot(twin.settings)) : defaultSettings(),
+        pages: '',
         state: 'ready',
         progress: 0,
       });
+
+      if (f.kind === 'pdf') void countPages(f.path);
     }
 
     if (fresh[0] && !selectedItem()) queue.selected = fresh[0].id;
@@ -143,8 +160,22 @@ export function remove(id: string): void {
   if (!item || busy(item)) return;
 
   queue.items.splice(index, 1);
+  if (item.kind === 'pdf') dropPdf(item.path);
 
   if (queue.selected === id) queue.selected = (queue.items[index] ?? queue.items[index - 1])?.id ?? '';
+}
+
+/** Moves a file up or down the queue: the order One PDF puts the PDFs in. */
+export function move(id: string, delta: -1 | 1): void {
+  const at = queue.items.findIndex((i) => i.id === id);
+  const to = at + delta;
+  const a = queue.items[at];
+  const b = queue.items[to];
+
+  if (!a || !b) return;
+
+  queue.items[at] = b;
+  queue.items[to] = a;
 }
 
 export function clearFinished(): void {
@@ -165,12 +196,36 @@ function apply(e: JobEvent): void {
   i.error = e.error;
 }
 
+/** The One PDF run going on, so a cancel on any of its files stops it. */
+let combining: { id: string; items: string[] } | null = null;
+let combines = 0;
+
+async function runCombine(items: Item[]): Promise<void> {
+  const id = `combine-${++combines}`;
+
+  combining = { id, items: items.map((i) => i.id) };
+
+  try {
+    await api.combinePdfs({
+      id,
+      sources: items.map((i) => ({ path: i.path, pages: i.pages })),
+      output: { ...$state.snapshot(queue.output), nameTemplate: queue.combineName || '{name}_combined' },
+    }, (e) => {
+      for (const i of items) apply({ ...e, id: i.id });
+    });
+  } finally {
+    combining = null;
+  }
+}
+
 async function runItems(items: Item[]): Promise<void> {
   if (!items.length || queue.running) return;
 
   queue.running = true;
 
-  const jobs: JobRequest[] = items.map((i) => ({
+  const combine = items.filter((i) => i.kind === 'pdf' && i.target === ONE_PDF);
+  const rest = items.filter((i) => !combine.includes(i));
+  const jobs: JobRequest[] = rest.map((i) => ({
     id: i.id,
     path: i.path,
     size: i.size,
@@ -183,7 +238,7 @@ async function runItems(items: Item[]): Promise<void> {
   }));
 
   try {
-    await api.convert(jobs, apply);
+    await Promise.all([jobs.length ? api.convert(jobs, apply) : null, combine.length ? runCombine(combine) : null]);
 
     const failed = items.filter((i) => i.state === 'failed').length;
     const done = items.filter((i) => i.state === 'done').length;
@@ -205,5 +260,5 @@ export function retryFailed(): Promise<void> {
 }
 
 export function cancel(id: string): void {
-  void api.cancel(id);
+  void api.cancel(combining?.items.includes(id) ? combining.id : id);
 }

@@ -1,13 +1,14 @@
 // The History tab: past conversions and builds, searchable, and a way to do one again.
 import type { HistoryEntry } from '../../shared/types';
 import { api } from './api';
+import { addLinks } from './download.svelte';
 import { addPaths, queue, setSetting, setTarget } from './queue.svelte';
 import { errorText, flash } from './shell.svelte';
 import { ui } from './ui.svelte';
 
 export const hist = $state({ entries: [] as HistoryEntry[], selected: '', search: '', filter: 'All', loading: false });
 
-export const CHIPS = ['All', 'Video', 'Image', 'Audio', 'Doc', 'FiveM', 'Failed'] as const;
+export const CHIPS = ['All', 'Video', 'Image', 'Audio', 'Doc', 'FiveM', 'Download', 'Failed'] as const;
 
 function chipOf(e: HistoryEntry): string {
   switch (e.kind) {
@@ -15,6 +16,7 @@ function chipOf(e: HistoryEntry): string {
     case 'image': return 'Image';
     case 'audio': return 'Audio';
     case 'fivem': return 'FiveM';
+    case 'download': return 'Download';
     case 'doc': case 'pdf': return 'Doc';
     default: return 'Other';
   }
@@ -56,8 +58,15 @@ export async function removeEntry(id: string): Promise<void> {
   if (hist.selected === id) hist.selected = (hist.entries[i] ?? hist.entries[i - 1])?.id ?? '';
 }
 
-/** Puts the file back in the Convert queue with the same target and settings. */
+/** Puts the file back in the Convert queue with the same target and settings, or a download's
+ * link back in the Download tab with the same settings. */
 export async function convertAgain(e: HistoryEntry): Promise<void> {
+  if (e.kind === 'download') {
+    ui.tab = 'download';
+    await addLinks([e.source], e.download);
+    return;
+  }
+
   if (e.kind === 'fivem' || !e.target) {
     flash('Open the FiveM tool again to rebuild this one');
     return;

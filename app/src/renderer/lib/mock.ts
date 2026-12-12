@@ -20,6 +20,10 @@ const SAMPLE: Record<string, { size: number; info: FileInfo }> = {
   'notify_pop.mp3': { size: 96 * 1024, info: { duration: 0.5, acodec: 'mp3', channels: 2, sampleRate: 44100 } },
   'loading_music.flac': { size: 52 * 1024 ** 2, info: { duration: 312, acodec: 'flac', channels: 2, sampleRate: 44100 } },
   'bg_city_8k.png': { size: 61 * 1024 ** 2, info: { width: 7680, height: 4320, format: 'PNG' } },
+  'rules_part1.pdf': { size: 2.4 * 1024 ** 2, info: {} },
+  'rules_part2.pdf': { size: 1.6 * 1024 ** 2, info: {} },
+  'job_handbook.pdf': { size: 6.1 * 1024 ** 2, info: {} },
+  'appendix_maps.pdf': { size: 3.8 * 1024 ** 2, info: {} },
 };
 
 /** Texture sizes and see-through pixels for the Texture dictionary demo. */
@@ -96,6 +100,16 @@ function demoHistory(): HistoryEntry[] {
 
 const history = demoHistory();
 
+const GB = 1024 * MB;
+
+/** Made-up links for the Download demo: [title, channel, seconds, video sizes by height, audio bytes]. */
+const LINKS: Record<string, [string, string, number, [number, number, string, number][], number]> = {
+  'https://www.youtube.com/watch?v=sample1': ['Sample Video · City Night Drive 4K', 'Sample Channel', 761, [[2160, 60, 'vp09', 1.9 * GB], [1440, 60, 'vp09', 1.1 * GB], [1080, 60, 'avc1', 480 * MB], [720, 60, 'avc1', 210 * MB]], 6 * MB],
+  'https://www.youtube.com/watch?v=sample2': ['Sample Tutorial · Mapping Basics', 'Sample Creator', 1685, [[1080, 30, 'avc1', 600 * MB], [720, 30, 'avc1', 300 * MB]], 12 * MB],
+  'https://www.youtube.com/watch?v=sample3': ['Sample Song (Official Audio)', 'Sample Artist', 232, [[1080, 30, 'avc1', 30 * MB]], 3.6 * MB],
+  'https://www.youtube.com/watch?v=sample4': ['Sample Clip · Highlights', 'Sample Channel', 58, [[1080, 60, 'avc1', 40 * MB], [720, 60, 'avc1', 20 * MB]], 1 * MB],
+};
+
 let n = 0;
 
 function added(path: string): AddedFile | null {
@@ -113,13 +127,34 @@ function added(path: string): AddedFile | null {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const mockApi: ConvertLabApi = {
-  version: async () => '0.2.0',
+  version: async () => '0.3.0',
   tools: async () => ({ ffmpeg: '7.1', magick: '7.1', pandoc: '3.8', sevenZip: '24.09', cwhelper: '0.2.0' }),
   getSettings: async () => ({ outFolder: 'D:\\Converted' }),
   pickOutFolder: async () => ({ outFolder: 'D:\\Converted' }),
   pathsOf: (files) => files.map((f) => f.name),
   pickFiles: async () => [],
   clipboardFiles: async () => [],
+  clipboardText: async () => '',
+  pdfBytes: async () => new Uint8Array(),
+  async combinePdfs(job, onEvent) {
+    onEvent({ id: job.id, state: 'done', progress: 1, out: `${job.output.folder}\\combined.pdf`, outSize: MB, items: job.sources.length });
+  },
+  probeLink: async (url) => {
+    const [title, channel, duration, videos, audio] = LINKS[url] ?? ['Sample Video', 'Sample Channel', 60, [[720, 30, 'avc1', 20 * MB]], MB];
+
+    return {
+      kind: 'video',
+      info: {
+        url, title, channel, duration, thumbnail: '', site: 'youtube.com', uploaded: '20261102',
+        videos: videos.map(([height, fps, vcodec, size]) => ({ height, fps, vcodec, ext: 'mp4', size })),
+        audios: [{ abr: 128, acodec: 'mp4a', ext: 'm4a', size: audio }],
+      },
+    };
+  },
+  linkThumbnail: async () => '',
+  async download(jobs, onEvent) {
+    for (const j of jobs) onEvent({ id: j.id, state: 'done', progress: 1, out: `${j.folder}\\${j.title}.${j.settings.format}`, outSize: MB });
+  },
   addPaths: async (paths) => {
     const files = paths.map(added).filter((f): f is AddedFile => f !== null);
 
@@ -208,5 +243,7 @@ export const DEMO_TEXTURES = Object.keys(IMAGES).map((f) => `D:\\Liveries\\${f}`
 export const DEMO_ICONS = Object.keys(ICONS).map((f) => `D:\\Pictures\\items\\${f}`);
 export const DEMO_GAME = Object.keys(GAME).map((f) => `D:\\Mods\\vinewood\\${f}`);
 export const DEMO_NUI = ['D:\\Clips\\Server\\loadscreen_intro.mov', 'D:\\Sounds\\menu_click.wav', 'D:\\Sounds\\notify_pop.mp3', 'D:\\Music\\loading_music.flac', 'D:\\Pictures\\shop_banner.psd', 'D:\\Pictures\\bg_city_8k.png'];
+export const DEMO_LINKS = Object.keys(LINKS);
+export const DEMO_PDFS = ['rules_part1', 'rules_part2', 'job_handbook', 'appendix_maps'].map((n) => `D:\\Docs\\Server\\${n}.pdf`);
 export const DEMO_FONTS = ['Regular', 'Medium', 'SemiBold', 'Bold'].map((w) => `D:\\Fonts\\Rajdhani\\Rajdhani-${w}.otf`);
 export const DEMO_SOUNDS = ['D:\\Sounds\\atm_beep.wav', 'D:\\Sounds\\Keypad Press (1).mp3', 'D:\\Sounds\\garage_door.ogg', 'D:\\Sounds\\cash-register.flac', 'D:\\Sounds\\radio_static.wav'];

@@ -4,12 +4,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { KIND_EXTS } from '../shared/formats';
-import { isOpenTarget, type AppSettings, type JobRequest, type OpenTarget, type SoundBuild } from '../shared/types';
+import { isOpenTarget, type AppSettings, type CombineJob, type JobRequest, type OpenTarget, type SoundBuild } from '../shared/types';
 import { zipFolder } from './engine/archive';
 import { expand, probe } from './engine/probe';
 import { run } from './engine/run';
 import { buildSound } from './engine/sound';
-import { cancelAll, cancelJob, history, runJobs } from './jobs';
+import { cancelAll, cancelJob, history, runCombine, runJobs } from './jobs';
+import { registerDownloadIpc } from './download-ipc';
 import { registerToolIpc } from './tools-ipc';
 import { log, logDir, logPath, logTail, startLog } from './log';
 import { pdfHooks, setPageUrl } from './pdf';
@@ -106,6 +107,33 @@ function isJobs(value: unknown): value is JobRequest[] {
   });
 }
 
+function toCombine(value: unknown): CombineJob | null {
+  if (typeof value !== 'object' || value === null) return null;
+
+  const id = Reflect.get(value, 'id');
+  const sources: unknown = Reflect.get(value, 'sources');
+  const output: unknown = Reflect.get(value, 'output');
+
+  if (typeof id !== 'string' || !Array.isArray(sources) || !sources.length) return null;
+  if (typeof output !== 'object' || output === null) return null;
+
+  const list = sources.map((s: unknown) => {
+    if (typeof s !== 'object' || s === null) return null;
+
+    const path = Reflect.get(s, 'path');
+    const pages = Reflect.get(s, 'pages');
+
+    return typeof path === 'string' && typeof pages === 'string' ? { path, pages } : null;
+  });
+  const [saveTo, folder, nameTemplate, exists] = ['saveTo', 'folder', 'nameTemplate', 'exists'].map((k) => Reflect.get(output, k));
+
+  if (list.some((s) => s === null)) return null;
+  if ((saveTo !== 'source' && saveTo !== 'folder') || typeof folder !== 'string' || typeof nameTemplate !== 'string') return null;
+  if (exists !== 'rename' && exists !== 'replace' && exists !== 'skip') return null;
+
+  return { id, sources: list.filter((s) => s !== null), output: { saveTo, folder, nameTemplate, exists, keepMetadata: false } };
+}
+
 function isSoundBuild(value: unknown): value is SoundBuild {
   if (typeof value !== 'object' || value === null) return false;
 
@@ -195,6 +223,13 @@ function registerIpc(window: BrowserWindow): void {
 
     return runJobs(tools, pdfHooks, jobs, (e) => window.webContents.send('convert:event', e));
   });
+  handle('convert:combine', (job) => {
+    const parsed = toCombine(job);
+
+    if (!parsed) throw new Error('bad combine job');
+
+    return runCombine(parsed, (e) => window.webContents.send('combine:event', e));
+  });
   handle('convert:cancel', (id) => {
     if (typeof id === 'string') cancelJob(id);
   });
@@ -226,6 +261,13 @@ function registerIpc(window: BrowserWindow): void {
 
     if (failed) throw new Error(failed);
   });
+  handle('clipboard:text', () => clipboard.readText());
+  // A PDF's bytes, for the Convert tab's pages (pdf.js runs in the window)
+  handle('pdf:bytes', async (path) => {
+    if (typeof path !== 'string' || extname(path).toLowerCase() !== '.pdf') throw new Error('not a PDF');
+
+    return readFile(path);
+  });
   handle('clipboard:copy', (text) => {
     if (typeof text === 'string') clipboard.writeText(text);
   });
@@ -249,6 +291,7 @@ function registerIpc(window: BrowserWindow): void {
   });
   handle('update:install', () => installUpdate((fraction) => window.webContents.send('update:progress', fraction), cancelAll));
   registerToolIpc(window, tools, handle, () => settings.gta ?? null);
+  registerDownloadIpc(window, tools, handle);
 }
 
 async function createWindow(): Promise<void> {

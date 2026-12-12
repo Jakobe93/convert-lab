@@ -2,6 +2,7 @@
 //   CONVERTLAB_SELFTEST=<empty folder> electron .
 // Prints one line per check and exits 0 when all pass. The CI runs it on Windows.
 import { app } from 'electron';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -46,6 +47,16 @@ export async function selfTest(tools: Tools, folder: string): Promise<void> {
       const words = 'out' in text ? await readFile(text.out, 'utf8') : '';
 
       check('PDF to text (pdf.js)', words.includes('Self test') && words.includes('bold'), JSON.stringify(words.slice(0, 120)));
+    }
+
+    // YouTube makes yt-dlp run JavaScript, and the app's own exe does that as Node
+    if (existsSync(tools.ytdlp)) {
+      const said = spawnSync(tools.ytdlp, ['-v', '--ignore-config', '--js-runtimes', `node:${process.execPath}`], {
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', windowsHide: true,
+      });
+      const line = said.stderr.split(/\r?\n/).find((l) => l.includes('JS runtimes')) ?? said.stderr.slice(0, 300);
+
+      check('yt-dlp runs JavaScript with the app as Node', /JS runtimes: .*node-\d+/.test(line), line);
     }
   } catch (e) {
     check('self test', false, e instanceof Error ? e.stack ?? e.message : String(e));

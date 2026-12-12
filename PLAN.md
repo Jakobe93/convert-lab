@@ -24,6 +24,19 @@ self-update path. Not a FiveM resource; nothing runs in game.
   resizing. Without texconv (Linux) DXT1 / DXT5 come from ImageMagick and BC7 is refused.
 - An encrypted dlc.rpf is opened with the keys CodeWalker reads from the GTA V folder; the folder
   is only read, and only asked for when a pack needs it.
+- 2026-12-12, Jakobe: the Download tab mockup (docs/mockups/download.png, option A: its own tab,
+  not links in the Convert queue) is approved, with the refinements he approved the same day:
+  audio bitrates in the Quality row and greyed-out sizes a video does not have, the reason on a
+  row that fails, downloads in History with a Download chip, and a Start / End box to download
+  part of a video. The playlist link and Send to Convert drawn in it stay.
+- 2026-12-12, Jakobe: PDF combining (docs/mockups/pdf-combine.png and pdf-combine-read.png,
+  option A: a One PDF target in the Convert tab, with every page shown and a reader) goes in
+  0.3.0. A standalone copy he asked for, PDF Combine (one HTML file), was made 2026-12-04 outside
+  this repo.
+- Downloads use yt-dlp (Unlicense), bundled and updated by the app itself (yt-dlp -U into the
+  user's app data, at most once a day): YouTube changes often and an old yt-dlp stops working.
+  YouTube needs a JavaScript runtime; the app's own Electron runs as Node for it
+  (`ELECTRON_RUN_AS_NODE`), so no Deno is bundled.
 
 ## Built (0.1.0)
 
@@ -53,6 +66,15 @@ Each from its approved mockup (docs/mockups/), rendered with test data in docs/s
 
 Drop and Ctrl V go to whichever FiveM tool is open.
 
+## Built (0.3.0)
+
+| Screen | What it does |
+|---|---|
+| Download tab | links from YouTube and most video sites (playlists too) to MP4 / WEBM / MP3 / M4A, a quality, an optional Start / End; two at a time with speed and time left; the reason on a row that fails; Send to Convert; in History with Download again |
+| Convert > One PDF | every PDF in the queue into one file, in queue order (Alt ↑ ↓), with Use pages per file; every page shown, dimmed when left out; a page opened full size to read |
+
+A PDF in the queue shows its pages whatever its target.
+
 ## Next
 
 Nothing is waiting for a mockup.
@@ -69,5 +91,10 @@ Nothing is waiting for a mockup.
   textures and handling load, its engine sound plays), and a ymap / ytyp round trip streamed.
 - `[VERIFY]` An NG-encrypted dlc.rpf opened with the keys from a real GTA V folder (CI only tests
   unencrypted packs it makes itself).
+- `[VERIFY]` A real YouTube download on Jakobe's PC. CI downloads from a local web server only:
+  GitHub's runners (and the cloud session) are asked by YouTube to sign in. The JavaScript runtime
+  (the app's exe as Node) is checked by the self test, and yt-dlp updating itself is untested.
+- `[VERIFY]` One PDF on large real PDFs (scanned, hundreds of pages): speed and memory, and the
+  page pictures in the Convert tab.
 - `[VERIFY]` The NUI numbers: the 60 MB loading screen total and the per-file budgets are
   judgement, not FiveM limits; the seamless loop's 0.5 s crossfade on real footage.

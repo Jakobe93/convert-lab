@@ -38,7 +38,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - name: Bundle helpers (cwhelper, ffmpeg, ImageMagick, pandoc, 7-Zip, texconv)
+      - name: Bundle helpers (cwhelper, ffmpeg, ImageMagick, pandoc, 7-Zip, texconv, yt-dlp)
         shell: pwsh
         run: ./scripts/bundle-helpers.ps1
         env:

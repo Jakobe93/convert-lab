@@ -1,9 +1,11 @@
 // The render script's states (?demo=convert, ?demo=history, ?demo=sound, ?demo=ytd and so on),
 // with the mock backend only. Each fills one screen as its mockup shows it.
+import { ONE_PDF } from '../../shared/pdf';
+import { addLinks, dl } from './download.svelte';
 import { addFonts, font } from './font.svelte';
 import { hist, loadHistory } from './history.svelte';
 import { addIcons, icons } from './icons.svelte';
-import { DEMO_CONVERT, DEMO_FONTS, DEMO_GAME, DEMO_ICONS, DEMO_NUI, DEMO_SOUNDS, DEMO_TEXTURES } from './mock';
+import { DEMO_CONVERT, DEMO_FONTS, DEMO_GAME, DEMO_ICONS, DEMO_LINKS, DEMO_NUI, DEMO_PDFS, DEMO_SOUNDS, DEMO_TEXTURES } from './mock';
 import { addMedia, nui } from './nui.svelte';
 import { addPaths, queue, setSetting, setTarget } from './queue.svelte';
 import { addSounds, sound } from './sound.svelte';
@@ -89,6 +91,31 @@ const TOOLS: Partial<Record<ToolId, () => Promise<void>>> = {
 
 export async function demo(which: string): Promise<void> {
   if (which === 'convert') return convert();
+
+  if (which === 'pdf') {
+    await addPaths(DEMO_PDFS);
+
+    const [first, , handbook] = queue.items;
+
+    if (first) setTarget(first, ONE_PDF);
+    if (handbook) handbook.pages = '1-3, 5';
+    queue.selected = first?.id ?? '';
+    return;
+  }
+
+  if (which === 'download') {
+    ui.tab = 'download';
+    await addLinks(DEMO_LINKS);
+
+    const [first, second, third, fourth] = dl.links;
+
+    if (first) Object.assign(first, { state: 'done', progress: 1 });
+    if (second) Object.assign(second, { state: 'running', progress: 0.46, speed: 8.4 * 1024 * 1024, eta: 41 });
+    if (third) Object.assign(third, { state: 'waiting', settings: { ...third.settings, format: 'mp3', audio: 192 } });
+    if (fourth) fourth.state = 'ready';
+    dl.selected = first?.id ?? '';
+    return;
+  }
 
   if (which === 'history') {
     ui.tab = 'history';

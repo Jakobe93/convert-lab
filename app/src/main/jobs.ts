@@ -3,8 +3,9 @@
 import { app } from 'electron';
 import { basename, extname, join } from 'node:path';
 import { targetSummary } from '../shared/formats';
-import type { HistoryEntry, JobEvent, JobRequest } from '../shared/types';
+import type { CombineJob, HistoryEntry, JobEvent, JobRequest } from '../shared/types';
 import { convertJob } from './engine/convert';
+import { combinePdfs } from './engine/pdfcombine';
 import type { Hooks } from './engine/doc';
 import { History } from './engine/history';
 import type { Tools } from './engine/run';
@@ -17,7 +18,8 @@ const dropped = new Set<string>();
 
 export const history = new History(join(app.getPath('userData'), 'history.jsonl'));
 
-type Work<T> = (job: T, onProgress: (f: number) => void, signal: AbortSignal) => Promise<{ out?: string; outSize?: number; items?: number; skipped?: boolean }>;
+export type Progress = (fraction: number, detail?: { speed?: number; eta?: number }) => void;
+type Work<T> = (job: T, onProgress: Progress, signal: AbortSignal) => Promise<{ out?: string; outSize?: number; items?: number; skipped?: boolean }>;
 type Remember<T> = (job: T, state: HistoryEntry['state'], ms: number, done?: { out?: string; outSize?: number }, error?: string) => void;
 
 function errorText(e: unknown): string {
@@ -44,11 +46,11 @@ export async function runQueue<T extends { id: string }>(jobs: T[], work: Work<T
       send({ id: job.id, state: 'running', progress: 0 });
 
       try {
-        const done = await work(job, (f) => {
+        const done = await work(job, (f, detail) => {
           // At most a hundred progress messages per job.
           if (f - last >= 0.01) {
             last = f;
-            send({ id: job.id, state: 'running', progress: f });
+            send({ id: job.id, state: 'running', progress: f, speed: detail?.speed, eta: detail?.eta });
           }
         }, control.signal);
 
@@ -93,6 +95,25 @@ export function runJobs(tools: Tools, hooks: Hooks, jobs: JobRequest[], send: (e
       state,
       out: done?.out,
       before: job.size ?? 0,
+      after: done?.outSize,
+      ms,
+      error,
+    });
+  });
+}
+
+/** One PDF from several: one job, written to History as one entry. */
+export function runCombine(job: CombineJob, send: (e: JobEvent) => void): Promise<void> {
+  return runQueue([job], (j, onProgress, signal) => combinePdfs(j, onProgress, signal), send, (j, state, ms, done, error) => {
+    void history.add({
+      name: done?.out ? basename(done.out) : `${basename(j.sources[0]?.path ?? 'combined')} and ${j.sources.length - 1} more`,
+      source: j.sources[0]?.path ?? '',
+      kind: 'pdf',
+      from: `PDF × ${j.sources.length}`,
+      to: 'One PDF',
+      state,
+      out: done?.out,
+      before: 0,
       after: done?.outSize,
       ms,
       error,
