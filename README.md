@@ -6,7 +6,7 @@ tools (sound resources, texture dictionaries, inventory icons, addon vehicles, g
 and back, NUI media, web fonts, and Legacy resources to GTAV Enhanced with Cfx's Alchemist). Nothing is uploaded anywhere: every conversion runs on tools
 bundled inside the app. It is an external app only; nothing in this repo runs in game.
 
-**Version 0.4.0**: the Convert tab (every kind below, and One PDF), the Download tab, the History
+**Version 0.4.1**: the Convert tab (every kind below, and One PDF), the Download tab, the History
 tab and eight FiveM tools. See
 [PLAN.md](PLAN.md) for the design and what comes next, [docs/mockups/](docs/mockups/) for the
 concept screens and [docs/screens/](docs/screens/) for the built app (rendered with test data).
@@ -267,10 +267,11 @@ The installed app checks for a new version each time it opens, and from **Tools 
 updates**. **Install and restart** downloads it, closes the app, installs over the old copy without
 asking anything and opens it again.
 
-Updates come from this repo's own Releases. The repo is private, so the app needs a GitHub token
-that can read it, pasted once into **Tools > Update access**. GitHub checks it before it is saved,
-and it is kept only on that PC, encrypted by Windows (`update-token.bin` in `%APPDATA%\Convert Lab`).
-Set it up once:
+Updates come from this repo's own Releases. The repo is public, so no token is needed (from 0.4.1;
+0.4.0 and older ask for one, so install 0.4.1 from the Releases page once). If the repo goes private
+again, the app needs a GitHub token that can read it, pasted once into **Tools > Update access**.
+GitHub checks it before it is saved, and it is kept only on that PC, encrypted by Windows
+(`update-token.bin` in `%APPDATA%\Convert Lab`). To make one:
 
 1. On GitHub: your picture > Settings > Developer settings > Personal access tokens >
    Fine-grained tokens > Generate new token.

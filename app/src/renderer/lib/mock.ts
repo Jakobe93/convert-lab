@@ -127,7 +127,7 @@ function added(path: string): AddedFile | null {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const mockApi: ConvertLabApi = {
-  version: async () => '0.4.0',
+  version: async () => '0.4.1',
   tools: async () => ({ ffmpeg: '7.1', magick: '7.1', pandoc: '3.8', sevenZip: '24.09', cwhelper: '0.2.0' }),
   getSettings: async () => ({ outFolder: 'D:\\Converted' }),
   pickOutFolder: async () => ({ outFolder: 'D:\\Converted' }),

@@ -36,7 +36,7 @@
   <section class="dlg nxh nxh-panel" role="dialog" aria-modal="true">
     <div class="nxh-ph"><span><b>Update access</b> · Convert Lab</span><span class="nxh-mono">Jakobe93/convert-lab</span></div>
     <div class="nxh-ib">
-      <div class="lead">Updates come from the repo's Releases. The repo is private, so GitHub needs a token that can read it.</div>
+      <div class="lead">Updates come from the repo's Releases. A token is only needed while the repo is private: one that can read it.</div>
       <div class="fld2">
         <span class="nxh-lbl">GitHub token</span>
         <input class="nxh-inp nxh-mono" type="password" bind:this={input} bind:value={t.text} placeholder="github_pat_…" spellcheck="false" autocomplete="off" />

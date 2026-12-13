@@ -1,6 +1,7 @@
-// Updates itself from this repo's own Releases. The repo is private, so GitHub wants a token: the
-// owner pastes a read-only one into Tools > Update access, and it is kept on this PC encrypted
-// with Windows' own protection (safeStorage). It is never in the installer or a repo.
+// Updates itself from this repo's own Releases. The repo is public, so no token is needed. While it
+// was private GitHub wanted one: a read-only token pasted into Tools > Update access, kept on this
+// PC encrypted with Windows' own protection (safeStorage). A saved token is still used, so the app
+// keeps updating if the repo goes private again. It is never in the installer or a repo.
 import { app, net, safeStorage } from 'electron';
 import { autoUpdater, type ProgressInfo } from 'electron-updater';
 import { existsSync } from 'node:fs';
@@ -38,15 +39,13 @@ export function hasToken(): boolean {
   return existsSync(tokenPath);
 }
 
-/** GitHub's own answer for the repo with this token, so a wrong token is caught when pasted. */
-async function github(path: string, token: string): Promise<Response> {
-  return net.fetch(`https://api.github.com/repos/${OWNER}/${REPO}${path}`, {
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${token}`,
-      'user-agent': 'convert-lab',
-    },
-  });
+/** GitHub's own answer for the repo, with the token when there is one. */
+async function github(path: string, token: string | null): Promise<Response> {
+  const headers: Record<string, string> = { accept: 'application/vnd.github+json', 'user-agent': 'convert-lab' };
+
+  if (token) headers.authorization = `Bearer ${token}`;
+
+  return net.fetch(`https://api.github.com/repos/${OWNER}/${REPO}${path}`, { headers });
 }
 
 /** Checks the token against GitHub, then keeps it. An empty token removes the saved one. */
@@ -70,7 +69,7 @@ export async function setToken(token: string): Promise<void> {
 }
 
 /** The release's "What's new": its notes, one line each. */
-async function releaseNotes(version: string, token: string): Promise<string[]> {
+async function releaseNotes(version: string, token: string | null): Promise<string[]> {
   try {
     const response = await github(`/releases/tags/v${version}`, token);
 
@@ -95,10 +94,16 @@ export async function checkUpdate(): Promise<UpdateCheck> {
   if (!app.isPackaged) return { kind: 'dev' };
 
   const token = await readToken();
+  const found = await checkWith(token);
 
-  if (!token) return { kind: 'no-token' };
+  // A saved token GitHub no longer takes: the public repo needs none
+  return found.kind === 'refused' && token ? checkWith(null) : found;
+}
 
-  autoUpdater.setFeedURL({ provider: 'github', owner: OWNER, repo: REPO, private: true, token });
+async function checkWith(token: string | null): Promise<UpdateCheck> {
+  const feed = { provider: 'github' as const, owner: OWNER, repo: REPO };
+
+  autoUpdater.setFeedURL(token ? { ...feed, private: true, token } : feed);
 
   try {
     const result = await autoUpdater.checkForUpdates();
@@ -118,6 +123,9 @@ export async function checkUpdate(): Promise<UpdateCheck> {
 
     // An expired or removed token: GitHub says 401 (403 when it is not allowed).
     if (/\b(401|403)\b/.test(text)) return { kind: 'refused' };
+
+    // No token and GitHub cannot find the repo: it has gone private again
+    if (!token && /\b404\b/.test(text)) return { kind: 'no-token' };
 
     throw e;
   }
