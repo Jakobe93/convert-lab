@@ -25,6 +25,8 @@ export type RunOptions = {
   cwd?: string;
   /** Added to this process's environment */
   env?: Record<string, string>;
+  /** Closes the tool's input at once, so a tool that asks a question gets no answer and stops */
+  noInput?: boolean;
 };
 
 /** Keeps the end of a stream for the error message. */
@@ -54,6 +56,8 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
 
     const env = options.env ? { ...process.env, ...options.env } : undefined;
     const child = spawn(command, args, { windowsHide: true, cwd: options.cwd, env });
+
+    if (options.noInput) child.stdin.end();
     const err = new Tail();
     let out = '';
 

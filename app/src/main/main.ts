@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, shell } from 'electron';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
+import { basename, dirname, extname, join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { KIND_EXTS } from '../shared/formats';
 import { isOpenTarget, type AppSettings, type CombineJob, type JobRequest, type OpenTarget, type SoundBuild } from '../shared/types';
@@ -11,6 +11,7 @@ import { run } from './engine/run';
 import { buildSound } from './engine/sound';
 import { cancelAll, cancelJob, history, runCombine, runJobs } from './jobs';
 import { registerDownloadIpc } from './download-ipc';
+import { registerEnhancedIpc } from './enhanced-ipc';
 import { registerToolIpc } from './tools-ipc';
 import { log, logDir, logPath, logTail, startLog } from './log';
 import { pdfHooks, setPageUrl } from './pdf';
@@ -42,6 +43,7 @@ async function loadSettings(): Promise<void> {
     if (typeof value !== 'object' || value === null) return;
     if ('outFolder' in value && typeof value.outFolder === 'string' && value.outFolder) settings.outFolder = value.outFolder;
     if ('gta' in value && typeof value.gta === 'string' && value.gta) settings.gta = value.gta;
+    if ('alchemist' in value && typeof value.alchemist === 'string' && value.alchemist) settings.alchemist = value.alchemist;
   } catch {
     // first run: the default output folder
   }
@@ -95,6 +97,7 @@ const PICK = {
   game: { title: 'Add game files or their XML', name: 'Game files', extensions: ['ymap', 'ytyp', 'ymt', 'ymf', 'ycd', 'ynd', 'ynv', 'ybn', 'ytd', 'ydr', 'ydd', 'yft', 'ypt', 'yld', 'yed', 'ywr', 'yvr', 'awc', 'rel', 'cut', 'xml'] },
   rpf: { title: 'Open a dlc.rpf', name: 'RPF archive', extensions: ['rpf'] },
   media: { title: 'Add media', name: 'Video, sound and images', extensions: [...KIND_EXTS.video, ...KIND_EXTS.audio, ...KIND_EXTS.image] },
+  folder: { title: 'Add your resources folder, or single resources', name: '', extensions: [] as string[] },
 };
 
 function isJobs(value: unknown): value is JobRequest[] {
@@ -156,6 +159,7 @@ function handle(channel: string, fn: (...args: unknown[]) => unknown): void {
 
 async function open(target: OpenTarget): Promise<void> {
   if (target === 'releases') return shell.openExternal(RELEASES);
+  if (target === 'alchemist') return shell.openExternal('https://portal.cfx.re/downloads');
 
   const path = target === 'output' ? settings.outFolder : target === 'log' ? logPath : logDir;
 
@@ -197,12 +201,32 @@ function registerIpc(window: BrowserWindow): void {
 
     return settings;
   });
+  handle('settings:alchemist', async () => {
+    const result = await dialog.showOpenDialog(window, {
+      title: 'Choose AlchemistCli.exe (or Alchemist.exe beside it)',
+      filters: [{ name: 'Alchemist', extensions: ['exe'] }],
+      properties: ['openFile'],
+    });
+    const file = result.filePaths[0];
+
+    if (result.canceled || !file) return settings;
+
+    // The window app is the one people find first; the command-line one sits beside it
+    const cli = /^alchemistcli\.exe$/i.test(basename(file)) ? file : join(dirname(file), 'AlchemistCli.exe');
+
+    if (!existsSync(cli)) throw new Error('No AlchemistCli.exe there: it comes with Alchemist from the Cfx Portal');
+
+    settings.alchemist = cli;
+    await saveSettings();
+
+    return settings;
+  });
   handle('files:pick', async (filter) => {
     const kind = typeof filter === 'string' && filter in PICK ? (filter as keyof typeof PICK) : 'any';
     const pick = PICK[kind];
     const result = await dialog.showOpenDialog(window, {
       title: pick.title,
-      properties: kind === 'rpf' || kind === 'ytd' ? ['openFile'] : ['openFile', 'multiSelections'],
+      properties: kind === 'folder' ? ['openDirectory', 'multiSelections'] : kind === 'rpf' || kind === 'ytd' ? ['openFile'] : ['openFile', 'multiSelections'],
       filters: pick.extensions.length ? [{ name: pick.name, extensions: pick.extensions }] : [],
     });
 
@@ -292,6 +316,7 @@ function registerIpc(window: BrowserWindow): void {
   handle('update:install', () => installUpdate((fraction) => window.webContents.send('update:progress', fraction), cancelAll));
   registerToolIpc(window, tools, handle, () => settings.gta ?? null);
   registerDownloadIpc(window, tools, handle);
+  registerEnhancedIpc(window, handle, () => settings.alchemist ?? null);
 }
 
 async function createWindow(): Promise<void> {

@@ -19,7 +19,7 @@ const dropped = new Set<string>();
 export const history = new History(join(app.getPath('userData'), 'history.jsonl'));
 
 export type Progress = (fraction: number, detail?: { speed?: number; eta?: number }) => void;
-type Work<T> = (job: T, onProgress: Progress, signal: AbortSignal) => Promise<{ out?: string; outSize?: number; items?: number; skipped?: boolean }>;
+type Work<T> = (job: T, onProgress: Progress, signal: AbortSignal) => Promise<{ out?: string; outSize?: number; items?: number; report?: string; skipped?: boolean }>;
 type Remember<T> = (job: T, state: HistoryEntry['state'], ms: number, done?: { out?: string; outSize?: number }, error?: string) => void;
 
 function errorText(e: unknown): string {
@@ -58,7 +58,7 @@ export async function runQueue<T extends { id: string }>(jobs: T[], work: Work<T
           send({ id: job.id, state: 'skipped', progress: 1 });
           remember?.(job, 'skipped', Date.now() - started);
         } else {
-          send({ id: job.id, state: 'done', progress: 1, out: done.out, outSize: done.outSize, items: done.items });
+          send({ id: job.id, state: 'done', progress: 1, out: done.out, outSize: done.outSize, items: done.items, report: done.report });
           remember?.(job, 'done', Date.now() - started, done);
         }
       } catch (e) {

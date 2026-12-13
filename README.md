@@ -3,11 +3,11 @@
 Desktop tool that converts files on your own PC: images, video, audio, documents, PDFs, data
 files, archives, fonts and subtitles, combines PDFs, downloads videos from a link, plus FiveM
 tools (sound resources, texture dictionaries, inventory icons, addon vehicles, game files to XML
-and back, NUI media and web fonts). Nothing is uploaded anywhere: every conversion runs on tools
+and back, NUI media, web fonts, and Legacy resources to GTAV Enhanced with Cfx's Alchemist). Nothing is uploaded anywhere: every conversion runs on tools
 bundled inside the app. It is an external app only; nothing in this repo runs in game.
 
-**Version 0.3.0**: the Convert tab (every kind below, and One PDF), the Download tab, the History
-tab and seven FiveM tools. See
+**Version 0.4.0**: the Convert tab (every kind below, and One PDF), the Download tab, the History
+tab and eight FiveM tools. See
 [PLAN.md](PLAN.md) for the design and what comes next, [docs/mockups/](docs/mockups/) for the
 concept screens and [docs/screens/](docs/screens/) for the built app (rendered with test data).
 
@@ -182,6 +182,28 @@ named `{family}-{weight}` (`rajdhani-700.woff2`). Keeps only the characters you 
 Latin with accents and common symbols, everything, or your own text) and shows the subset in the
 preview. Writes `fonts.css` with one `@font-face` per weight, and copies the font's licence file
 (`OFL.txt` or `LICENSE*` beside the fonts) as `<Family>-LICENSE.txt`.
+
+## FiveM > Legacy to Enhanced
+
+![Legacy to Enhanced](docs/screens/fivem-enhanced.png)
+
+Makes the server's streamed models and textures work on FiveM for GTAV Enhanced, using Cfx's
+**Alchemist**. Alchemist is not inside the app: download it from the Cfx Portal
+(portal.cfx.re/downloads), run `AlchemistCli.exe` once yourself to accept its terms, then click
+**Find** and choose `AlchemistCli.exe` (or `Alchemist.exe` beside it).
+
+Drop the server's resources folder, or single resources. Every resource with ydr, yft, ydd, ypt
+or ytd files in `stream/` is listed with its counts; scripts, UI and configs are never touched.
+
+| Setting | Does |
+|---|---|
+| Mode | Convert, or Refine (Alchemist's `--refine`) |
+| Write to | `stream_enhanced`: the converted files go beside each resource's `stream/`, which FiveM on Enhanced loads instead, so one resource works on both. New folder: a converted copy of each resource in the output folder's `Enhanced\` |
+| Relaxed | Alchemist's `--relaxed`: fixes small problems instead of failing |
+
+A resource with escrowed (paid, protected) files is skipped: only its seller can convert those.
+The last lines Alchemist printed show as the resource's report; the whole output is kept in
+`Enhanced\<resource>.report.txt` (**Open report**).
 
 ## How it fits together
 

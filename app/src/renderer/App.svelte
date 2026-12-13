@@ -10,6 +10,7 @@
   import UpdatePanel from './UpdatePanel.svelte';
   import { api, isMock } from './lib/api';
   import { addLinks, linksIn } from './lib/download.svelte';
+  import { addResources } from './lib/enhanced.svelte';
   import { addFonts } from './lib/font.svelte';
   import { loadHistory } from './lib/history.svelte';
   import { addIcons } from './lib/icons.svelte';
@@ -28,7 +29,7 @@
 
   /** Where files dropped or pasted on each FiveM tool go. */
   const ADD: Record<ToolId, (paths: string[]) => Promise<void>> = {
-    sound: addSounds, ytd: addTextures, icons: addIcons, vehicle: addPack, xml: addGameFiles, nui: addMedia, font: addFonts,
+    sound: addSounds, ytd: addTextures, icons: addIcons, vehicle: addPack, xml: addGameFiles, nui: addMedia, font: addFonts, enhanced: addResources,
   };
 
   let tools = $state<ToolVersions | null>(null);
@@ -121,6 +122,7 @@
 
       ui.outFolder = s.outFolder;
       ui.gta = s.gta ?? '';
+      ui.alchemist = s.alchemist ?? '';
       queue.output.folder = s.outFolder;
       tools = await api.tools();
 

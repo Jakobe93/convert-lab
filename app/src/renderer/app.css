@@ -282,3 +282,10 @@ pre.code{margin:0}
 .vbar .nx-btn{white-space:nowrap}
 .vbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);padding:1.25rem;overflow:hidden}
 .vbody img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+
+/* FiveM > Legacy to Enhanced (docs/mockups/fivem-enhanced.png) */
+.enh td .cnt{font-family:var(--nxh-mono);font-size:.82rem;color:var(--nx-dim)}
+.rep{display:flex;flex-direction:column;gap:.25rem;padding:.6rem .75rem;background:var(--nx-slot-bg);border:1px solid var(--nx-line2);border-radius:var(--nx-r);font-family:var(--nxh-mono);font-size:.8rem;color:var(--nx-dim)}
+.rep b{color:var(--nx-txt);font-weight:600}
+.alc .row{display:flex;gap:.5rem;align-items:center}
+.alc .row .nx-input{flex:1}

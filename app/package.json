@@ -1,7 +1,7 @@
 {
   "name": "convert-lab",
   "productName": "Convert Lab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Converts images, video, audio, documents, data, archives and fonts on this PC, plus FiveM tools.",
   "license": "GPL-3.0-only",
   "private": true,

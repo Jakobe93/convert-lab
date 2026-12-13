@@ -22,6 +22,7 @@ import { magick, run, type Tools } from '../src/main/engine/run';
 import { buildSound, testLua } from '../src/main/engine/sound';
 import { checkBuild, soundName } from '../src/shared/sound';
 import { testDownload } from './test-download';
+import { testEnhanced } from './test-enhanced';
 import { testPdf } from './test-pdf';
 import { testTools } from './test-tools';
 
@@ -315,6 +316,7 @@ async function main(): Promise<void> {
     await testTools(ctx);
     await testDownload(ctx);
     await testPdf(ctx);
+    await testEnhanced(ctx);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

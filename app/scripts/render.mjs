@@ -44,6 +44,7 @@ const shots = [
   ['fivem-xml.png', '?demo=xml', []],
   ['fivem-nui.png', '?demo=nui', []],
   ['fivem-font.png', '?demo=font', []],
+  ['fivem-enhanced.png', '?demo=enhanced', []],
   ['history.png', '?demo=history', []],
   ['download.png', '?demo=download', []],
   ['pdf-combine.png', '?demo=pdf', []],

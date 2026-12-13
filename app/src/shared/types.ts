@@ -62,6 +62,8 @@ export type JobEvent = {
   outSize?: number;
   /** Game file to XML: entities or archetypes in it */
   items?: number;
+  /** Legacy to Enhanced: the last lines Alchemist printed */
+  report?: string;
   /** Download: bytes a second and seconds left, while it runs */
   speed?: number;
   eta?: number;
@@ -71,7 +73,7 @@ export type JobEvent = {
 export type ToolVersions = { ffmpeg: string; magick: string; pandoc: string; sevenZip: string; cwhelper: string };
 
 /** `gta`: the GTA V folder, only to read the keys of an encrypted dlc.rpf. */
-export type AppSettings = { outFolder: string; gta?: string };
+export type AppSettings = { outFolder: string; gta?: string; alchemist?: string };
 
 // ---- FiveM: sound resource -----------------------------------------------------------------
 
@@ -260,13 +262,13 @@ export type UpdateCheck =
   | { kind: 'available'; version: string; notes: string[] };
 
 /** Folders, files and pages the title bar's menus open. */
-export type OpenTarget = 'output' | 'log' | 'logs' | 'releases';
+export type OpenTarget = 'output' | 'log' | 'logs' | 'releases' | 'alchemist';
 
 export function isOpenTarget(value: unknown): value is OpenTarget {
-  return value === 'output' || value === 'log' || value === 'logs' || value === 'releases';
+  return value === 'output' || value === 'log' || value === 'logs' || value === 'releases' || value === 'alchemist';
 }
 
-export type PickFilter = 'any' | 'audio' | 'image' | 'ytd' | 'font' | 'game' | 'rpf' | 'media';
+export type PickFilter = 'any' | 'audio' | 'image' | 'ytd' | 'font' | 'game' | 'rpf' | 'media' | 'folder';
 
 export type ToolProgress = (progress: number, text: string) => void;
 
@@ -276,6 +278,38 @@ export type CombineJob = {
   id: string;
   sources: { path: string; pages: string }[];
   output: Output;
+};
+
+// ---- FiveM: Legacy to Enhanced -------------------------------------------------------------
+
+/** The files Alchemist converts (models and textures); everything else is copied as it is. */
+/** Models first, then textures: the order the counts are shown in */
+export const ENHANCED_EXTS = ['ydr', 'yft', 'ydd', 'ypt', 'ytd'] as const;
+export type EnhancedExt = (typeof ENHANCED_EXTS)[number];
+
+export type EnhancedResource = {
+  id: string;
+  name: string;
+  /** The resource folder (the one with fxmanifest.lua) */
+  path: string;
+  /** Model and texture files in its stream/ folder, by type */
+  counts: Record<EnhancedExt, number>;
+  /** Of those, files that are not plain game files: escrowed (paid, protected) ones */
+  escrowed: number;
+  /** It has a stream_enhanced/ already */
+  enhanced: boolean;
+};
+
+export type EnhancedJob = {
+  id: string;
+  path: string;
+  name: string;
+  mode: 'convert' | 'refine';
+  /** beside: stream/ becomes stream_enhanced/ in the resource. folder: a converted copy in `folder` */
+  writeTo: 'beside' | 'folder';
+  relaxed: boolean;
+  /** Where converted copies and run reports go: the output folder's Enhanced\ */
+  folder: string;
 };
 
 export type DownloadFormat = 'mp4' | 'webm' | 'mp3' | 'm4a';
@@ -366,6 +400,9 @@ export type ConvertLabApi = {
   clipboardText(): Promise<string>;
   pdfBytes(path: string): Promise<Uint8Array>;
   combinePdfs(job: CombineJob, onEvent: (e: JobEvent) => void): Promise<void>;
+  pickAlchemist(): Promise<AppSettings>;
+  scanResources(paths: string[]): Promise<EnhancedResource[]>;
+  convertEnhanced(jobs: EnhancedJob[], onEvent: (e: JobEvent) => void): Promise<void>;
   probeLink(url: string): Promise<LinkProbe>;
   linkThumbnail(url: string): Promise<string>;
   download(jobs: DownloadJob[], onEvent: (e: JobEvent) => void): Promise<void>;

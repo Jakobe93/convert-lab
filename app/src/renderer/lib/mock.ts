@@ -2,7 +2,7 @@
 // Electron), so the screens can be rendered and compared with the mockups. Made-up files and
 // numbers only.
 import { defaultSettings, kindOf } from '../../shared/formats';
-import type { AddedFile, ConvertLabApi, FileInfo, FontInfo, GameFile, HistoryEntry, JobEvent, VehiclePack } from '../../shared/types';
+import type { AddedFile, ConvertLabApi, EnhancedExt, FileInfo, FontInfo, GameFile, HistoryEntry, JobEvent, VehiclePack } from '../../shared/types';
 
 const SAMPLE: Record<string, { size: number; info: FileInfo }> = {
   'loadscreen_intro.mov': { size: 1.84 * 1024 ** 3, info: { duration: 134, width: 3840, height: 2160, fps: 60, vcodec: 'prores', acodec: 'aac', channels: 2, format: 'QuickTime / MOV' } },
@@ -127,7 +127,7 @@ function added(path: string): AddedFile | null {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const mockApi: ConvertLabApi = {
-  version: async () => '0.3.0',
+  version: async () => '0.4.0',
   tools: async () => ({ ffmpeg: '7.1', magick: '7.1', pandoc: '3.8', sevenZip: '24.09', cwhelper: '0.2.0' }),
   getSettings: async () => ({ outFolder: 'D:\\Converted' }),
   pickOutFolder: async () => ({ outFolder: 'D:\\Converted' }),
@@ -201,6 +201,14 @@ export const mockApi: ConvertLabApi = {
   async convertXml(jobs, onEvent) {
     for (const j of jobs) onEvent({ id: j.id, state: 'done', progress: 1, out: `${j.file.path}.xml` });
   },
+  pickAlchemist: async () => ({ outFolder: 'D:\\Converted', alchemist: 'C:\\Tools\\Alchemist\\AlchemistCli.exe' }),
+  scanResources: async (paths) => paths.flatMap((root) => RESOURCES.map(([name, counts, escrowed]) => ({
+    id: `e${++n}`, name, path: `${root}\\[sample]\\${name}`, escrowed, enhanced: false,
+    counts: { ydr: 0, ytd: 0, yft: 0, ydd: 0, ypt: 0, ...counts },
+  }))),
+  async convertEnhanced(jobs, onEvent) {
+    for (const j of jobs) onEvent({ id: j.id, state: 'done', progress: 1, out: `${j.path}\\stream_enhanced`, items: 1, report: '1 converted' });
+  },
   async convertNui(jobs, onEvent) {
     for (const j of jobs) onEvent({ id: j.id, state: 'done', progress: 1, out: `${j.folder}\\${j.path.split(/[\\/]/).pop()}`, outSize: MB });
   },
@@ -241,6 +249,18 @@ export const mockApi: ConvertLabApi = {
 export const DEMO_CONVERT = ['D:\\Clips\\Server\\loadscreen_intro.mov', 'D:\\Clips\\bodycam_clip.mkv', 'D:\\Pictures\\burger_wrap.heic', 'D:\\Pictures\\shop_banner.psd', 'D:\\Music\\club_mix.flac', 'D:\\Docs\\server_rules.docx'];
 export const DEMO_TEXTURES = Object.keys(IMAGES).map((f) => `D:\\Liveries\\${f}`);
 export const DEMO_ICONS = Object.keys(ICONS).map((f) => `D:\\Pictures\\items\\${f}`);
+// Legacy to Enhanced: [name, counts, escrowed]
+const RESOURCES: [string, Partial<Record<EnhancedExt, number>>, number][] = [
+  ['nxt-props', { ydr: 42, ytd: 9 }, 0],
+  ['nxt-vehicles-pack', { yft: 18, ytd: 18 }, 0],
+  ['sample-mlo-office', { ydr: 126, ytd: 31 }, 0],
+  ['sample-clothing', { ydd: 64, ytd: 64 }, 0],
+  ['paid-mlo-pack', { ydr: 88, ytd: 20 }, 88],
+  ['sample-drift-car', { yft: 1, ytd: 2 }, 0],
+];
+
+export const DEMO_RESOURCES = ['D:\\Server\\resources'];
+
 export const DEMO_GAME = Object.keys(GAME).map((f) => `D:\\Mods\\vinewood\\${f}`);
 export const DEMO_NUI = ['D:\\Clips\\Server\\loadscreen_intro.mov', 'D:\\Sounds\\menu_click.wav', 'D:\\Sounds\\notify_pop.mp3', 'D:\\Music\\loading_music.flac', 'D:\\Pictures\\shop_banner.psd', 'D:\\Pictures\\bg_city_8k.png'];
 export const DEMO_LINKS = Object.keys(LINKS);

@@ -37,6 +37,16 @@ self-update path. Not a FiveM resource; nothing runs in game.
   user's app data, at most once a day): YouTube changes often and an old yt-dlp stops working.
   YouTube needs a JavaScript runtime; the app's own Electron runs as Node for it
   (`ELECTRON_RUN_AS_NODE`), so no Deno is bundled.
+- 2026-12-12, Jakobe: FiveM > Legacy to Enhanced (docs/mockups/fivem-enhanced.png): "build it as
+  drawn". Streamed models and textures go through Cfx's Alchemist so the server's resources load
+  on FiveM for GTAV Enhanced.
+- Alchemist is not bundled: Cfx's terms for passing it on are not known. The user downloads it from
+  the Cfx Portal (portal.cfx.re/downloads) and points the tool at `AlchemistCli.exe` once.
+- By default the converted files go to `stream_enhanced/` beside each resource's `stream/`: FiveM
+  on Enhanced loads that folder instead of `stream/`, so one resource works on both games. The
+  other choice writes a converted copy of the resource to the output folder's `Enhanced\`.
+- A resource with any escrowed file is skipped whole: escrowed files cannot be converted (only
+  their seller can), and a `stream_enhanced/` missing them would load without those models.
 
 ## Built (0.1.0)
 
@@ -75,6 +85,12 @@ Drop and Ctrl V go to whichever FiveM tool is open.
 
 A PDF in the queue shows its pages whatever its target.
 
+## Built (0.4.0)
+
+| Screen | What it does |
+|---|---|
+| FiveM > Legacy to Enhanced | a resources folder (or single resources) scanned for ydr / yft / ydd / ypt / ytd in `stream/`; each resource run through AlchemistCli.exe (Convert or Refine, Relaxed On / Off) into `stream_enhanced/` or a new folder; escrowed resources skipped; Alchemist's last lines shown as the report and kept in `Enhanced\<resource>.report.txt` |
+
 ## Next
 
 Nothing is waiting for a mockup.
@@ -96,5 +112,13 @@ Nothing is waiting for a mockup.
   (the app's exe as Node) is checked by the self test, and yt-dlp updating itself is untested.
 - `[VERIFY]` One PDF on large real PDFs (scanned, hundreds of pages): speed and memory, and the
   page pictures in the Convert tab.
+- `[VERIFY]` Legacy to Enhanced has never run the real Alchemist: CI and the cloud session use a
+  stand-in that copies files. Untested: Alchemist's output (the progress bar reads "12/51" or
+  "23%" in a line, a guess), its first-run terms prompt (the app closes its input so it stops,
+  and says to open it once by hand), and whether it writes into a folder that does not exist yet.
+- `[VERIFY]` Escrow detection: a file in `stream/` that does not start with `RSC7` is counted as
+  escrowed. Not checked on a real escrowed resource.
+- `[VERIFY]` A converted resource on FiveM for GTAV Enhanced in game, and the same resource still
+  loading on Legacy with its new `stream_enhanced/` beside `stream/`.
 - `[VERIFY]` The NUI numbers: the 60 MB loading screen total and the per-file budgets are
   judgement, not FiveM limits; the seamless loop's 0.5 s crossfade on real footage.

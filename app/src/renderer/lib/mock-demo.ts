@@ -2,10 +2,11 @@
 // with the mock backend only. Each fills one screen as its mockup shows it.
 import { ONE_PDF } from '../../shared/pdf';
 import { addLinks, dl } from './download.svelte';
+import { addResources, enh } from './enhanced.svelte';
 import { addFonts, font } from './font.svelte';
 import { hist, loadHistory } from './history.svelte';
 import { addIcons, icons } from './icons.svelte';
-import { DEMO_CONVERT, DEMO_FONTS, DEMO_GAME, DEMO_ICONS, DEMO_LINKS, DEMO_NUI, DEMO_PDFS, DEMO_SOUNDS, DEMO_TEXTURES } from './mock';
+import { DEMO_CONVERT, DEMO_FONTS, DEMO_GAME, DEMO_ICONS, DEMO_LINKS, DEMO_NUI, DEMO_PDFS, DEMO_RESOURCES, DEMO_SOUNDS, DEMO_TEXTURES } from './mock';
 import { addMedia, nui } from './nui.svelte';
 import { addPaths, queue, setSetting, setTarget } from './queue.svelte';
 import { addSounds, sound } from './sound.svelte';
@@ -86,6 +87,23 @@ const TOOLS: Partial<Record<ToolId, () => Promise<void>>> = {
   async font() {
     await addFonts(DEMO_FONTS);
     font.selected = font.fonts[3]?.path ?? '';
+  },
+  async enhanced() {
+    ui.alchemist = 'C:\\Tools\\Alchemist\\AlchemistCli.exe';
+    await addResources(DEMO_RESOURCES);
+
+    const [props, , , , , drift] = enh.resources;
+
+    if (props) {
+      Object.assign(props, {
+        state: 'done',
+        out: `${props.path}\\stream_enhanced`,
+        items: 51,
+        report: '51 converted · 0 failed · 0 skipped · 2 min 14 s\nnxt-props/stream_enhanced/  42 ydr, 9 ytd\nprop_nxt_toolbox.ydr  relaxed: 2 shader values corrected',
+      });
+    }
+    if (drift) Object.assign(drift, { state: 'failed', error: 'AlchemistCli.exe failed (exit 1):\nsample_drift.yft  could not be read' });
+    enh.selected = props?.id ?? '';
   },
 };
 
